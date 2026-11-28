@@ -42,27 +42,59 @@
   .presents { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 12px; }
   .presents .case { min-height: 40px; font-size: 15px; }
   .colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  /* Navigation par onglets (dans l'en-tête, reste visible) */
+  .entete.prep { flex-direction: column; align-items: stretch; gap: 10px; padding-bottom: 0; }
+  .entete.prep .ligne-haut { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .nav { display: flex; gap: 4px; overflow-x: auto; }
+  .nav button { min-height: 48px; padding: 0 18px; border: 0; background: transparent; color: var(--doux); font-family: var(--cond); font-weight: 700; font-size: 20px; letter-spacing: 1px; text-transform: uppercase; border-bottom: 3px solid transparent; white-space: nowrap; cursor: pointer; }
+  .nav button[aria-selected="true"] { color: var(--texte); border-bottom-color: var(--braise); }
+  .nav button .nb { font-family: var(--corps); font-size: 13px; font-weight: 700; color: var(--doux); background: var(--panneau-2); border: 1px solid var(--ligne-2); border-radius: 10px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; }
+  .nav button .live { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--braise); margin-left: 8px; vertical-align: 2px; }
+  [data-vue-pane] { margin: 0; width: 100%; max-width: none; }
+  [data-vue-pane][hidden] { display: none !important; }
+  input[type="search"] { width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--ligne-2); background: var(--fond); color: var(--texte); font: inherit; font-size: 16px; }
+  .titre-bloc .btn { font-family: var(--corps); font-size: 15px; letter-spacing: 0; text-transform: none; }
+  .recherche { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .recherche input[type="search"] { flex: 1 1 260px; }
+  .groupe { font-family: var(--cond); font-weight: 700; font-size: 16px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--braise); margin: 10px 0 2px; }
+  .groupe:first-child { margin-top: 0; }
+
   details.detail > summary { cursor: pointer; font-weight: 700; padding: 6px 0; min-height: 44px; display: flex; align-items: center; }
 </style>
 </head>
 <body>
 <div id="demo" class="demo" hidden>Mode démo : tout reste dans ce navigateur. Ouvre controle.html?demo=1 et overlay.html?demo=1&amp;apercu=1 dans d'autres onglets.</div>
-<header class="entete">
-  <div>
-    <h1>PRÉPARATION</h1>
-    <div class="sous">Fiches d'équipe et matchs</div>
+<header class="entete prep">
+  <div class="ligne-haut">
+    <div>
+      <h1>PRÉPARATION</h1>
+      <div class="sous">Fiches d'équipe et matchs</div>
+    </div>
+    <span class="espace"></span>
+    <a class="btn" id="versResultats" href="#" target="_blank" rel="noopener">Résultats publics</a>
+    <a class="btn" id="versControle" href="#">Contrôle du match →</a>
+    <span class="point" id="dot" title="Connexion"></span>
   </div>
-  <span class="espace"></span>
-  <a class="btn" id="versResultats" href="#" target="_blank" rel="noopener">Résultats publics</a>
-  <a class="btn" id="versControle" href="#">Contrôle du match →</a>
-  <span class="point" id="dot" title="Connexion"></span>
+  <nav class="nav" role="tablist" aria-label="Sections">
+    <button type="button" role="tab" data-vue="equipe" aria-selected="false">Composer une équipe</button>
+    <button type="button" role="tab" data-vue="matchs" aria-selected="true">Matchs<span class="nb" id="nbMatchs">0</span><span class="live" id="navLive" hidden title="Un match est en direct"></span></button>
+    <button type="button" role="tab" data-vue="equipes" aria-selected="false">Équipes<span class="nb" id="nbEquipes">0</span></button>
+  </nav>
 </header>
 <div id="fatal" class="fatal" hidden></div>
 
 <main class="contenu" id="app" hidden>
 
+  <!-- ================= COMPOSER UNE ÉQUIPE ================= -->
+  <div data-vue-pane="equipe" class="contenu" style="padding:0" hidden>
+  <section class="bloc" id="blocNouvelle" aria-labelledby="tNouvelle">
+    <div class="titre-bloc"><h2 id="tNouvelle" style="margin:0;font:inherit">Nouvelle équipe</h2><span class="espace"></span>
+      <button class="btn plein" id="nouvelleEquipe" type="button">+ Équipe à la main</button></div>
+    <div class="aide">Pour un adversaire sans formulaire : le nom, l'abréviation et la couleur suffisent pour le score. Sinon, importe les réponses du formulaire ci-dessous.</div>
+  </section>
+
   <!-- ===== Import ===== -->
-  <section class="bloc" aria-labelledby="tImport">
+  <section class="bloc" id="blocImport" aria-labelledby="tImport">
     <h2 id="tImport">Importer les réponses du formulaire</h2>
     <div class="aide">Dans le Google Sheet des réponses, sélectionne la <b>ligne d'en-tête</b> et les lignes à importer, copie (Ctrl+C), puis colle ici. Tu peux aussi choisir l'export CSV (Fichier › Télécharger › CSV).</div>
     <label class="champ large"><span>Lignes copiées depuis le tableau</span>
@@ -104,10 +136,7 @@
         </div>
       </div>
       <label class="champ large"><span>Anecdotes pour le commentaire (visibles seulement sur ta tablette)</span><textarea id="eAnecdotes"></textarea></label>
-      <div class="champ large"><span class="etiquette">Club à l'honneur (affiché sur le stream)</span></div>
-      <label class="champ large"><span>Présentation en une ou deux phrases</span><input type="text" id="ePresentation" maxlength="140" placeholder="Club familial du sud-est toulousain, 200 licenciés, du baby-volley aux seniors."></label>
-      <label class="champ"><span>Entraînements</span><input type="text" id="eCreneaux" maxlength="70" placeholder="Mardi et jeudi 20h · Gymnase …"></label>
-      <label class="champ"><span>Recrutement</span><input type="text" id="eRecrutement" maxlength="70" placeholder="On cherche un central pour la R1"></label>
+      <div class="champ large"><span class="etiquette">Réseaux du club (club à l'honneur, sur le stream)</span></div>
       <label class="champ"><span>Instagram</span><input type="text" id="eInstagram" maxlength="40" placeholder="@club_volley"></label>
       <label class="champ"><span>Site ou autre réseau</span><input type="text" id="eSite" maxlength="50" placeholder="club-volley.fr"></label>
     </div>
@@ -115,7 +144,7 @@
     <div class="titre-bloc"><span class="etiquette">Joueurs</span><span class="espace"></span>
       <label class="case" style="font-family:var(--corps);font-size:15px;font-weight:600;letter-spacing:0;text-transform:none"><input type="checkbox" id="eFlocage"> Montrer les flocages dans l'effectif à l'écran</label>
     </div>
-    <div class="aide">C = capitaine, L = libéro. Vérifie les prénoms et les noms : l'import les devine d'après les majuscules.</div>
+    <div class="aide">C = capitaine (2 au maximum), L = libéro. Vérifie les prénoms et les noms : l'import les devine d'après les majuscules.</div>
     <div class="table-defile">
       <table class="joueurs">
         <thead><tr><th scope="col">N°</th><th scope="col">Prénom</th><th scope="col">Nom</th><th scope="col">Poste</th><th scope="col">Flocage</th><th scope="col" class="c">C</th><th scope="col" class="c">L</th><th scope="col"><span class="vh">Retirer</span></th></tr></thead>
@@ -132,19 +161,23 @@
     </div>
   </section>
 
-  <!-- ===== Équipes ===== -->
+  </div>
+
+  <!-- ================= ÉQUIPES ================= -->
+  <div data-vue-pane="equipes" class="contenu" style="padding:0" hidden>
   <section class="bloc" aria-labelledby="tEquipes">
     <div class="titre-bloc"><h2 id="tEquipes" style="margin:0;font:inherit">Équipes</h2><span class="espace"></span>
-      <button class="btn" id="nouvelleEquipe" type="button">+ Équipe à la main</button></div>
-    <div class="aide">Pour un adversaire sans formulaire : le nom, l'abréviation et la couleur suffisent pour le score.</div>
+      <button class="btn" id="versCompo" type="button">+ Nouvelle équipe</button></div>
+    <div class="recherche"><input type="search" id="chEquipes" placeholder="Chercher un club, une équipe, un championnat…" aria-label="Chercher une équipe"></div>
     <div class="liste" id="equipes"></div>
   </section>
+  </div>
 
-  <!-- ===== Matchs ===== -->
-  <section class="bloc" aria-labelledby="tMatchs">
-    <h2 id="tMatchs">Matchs</h2>
+  <!-- ================= MATCHS ================= -->
+  <div data-vue-pane="matchs" class="contenu" style="padding:0">
+  <section class="bloc" aria-labelledby="tNouveauMatch">
     <details class="detail" id="detailNouveau">
-      <summary>+ Créer un match</summary>
+      <summary id="tNouveauMatch" class="cond" style="font-size:22px;letter-spacing:1px;text-transform:uppercase">+ Créer un match</summary>
       <div class="champs" style="margin-top:10px">
         <label class="champ"><span>Équipe de gauche (A)</span><select id="mA"></select></label>
         <label class="champ"><span>Équipe de droite (B)</span><select id="mB"></select></label>
@@ -158,8 +191,14 @@
       </div>
       <div class="rangee" style="margin-top:12px"><button class="btn plein" id="creerMatch" type="button">Créer le match</button></div>
     </details>
+  </section>
+  <section class="bloc" aria-labelledby="tMatchs">
+    <div class="titre-bloc"><h2 id="tMatchs" style="margin:0;font:inherit">Matchs</h2><span class="espace"></span>
+      <button class="btn danger" id="retirerDirect" type="button" hidden>Retirer du direct</button></div>
+    <div class="recherche"><input type="search" id="chMatchs" placeholder="Chercher une équipe, une compétition, une salle…" aria-label="Chercher un match"></div>
     <div class="liste" id="matchs"></div>
   </section>
+  </div>
 </main>
 
 <script src="config.js"></script>
@@ -186,14 +225,31 @@ $("#app").hidden = false;
 api.surConnexion((on) => $("#dot").classList.toggle("on", on));
 
 let equipes = {}, matchs = {}, live = {};
+
+// ================= Navigation =================
+const VUES = ["equipe", "matchs", "equipes"];
+function vue(nom, garderHash) {
+  if (!VUES.includes(nom)) nom = "matchs";
+  $$("[data-vue-pane]").forEach((p) => { p.hidden = p.dataset.vuePane !== nom; });
+  $$("[data-vue]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.vue === nom)));
+  if (!garderHash && location.hash !== "#" + nom) history.replaceState(null, "", "#" + nom);
+  window.scrollTo({ top: 0 });
+}
+$$("[data-vue]").forEach((b) => b.addEventListener("click", () => vue(b.dataset.vue)));
+vue(location.hash.slice(1), true);
+function rendreNav() {
+  $("#nbEquipes").textContent = Object.keys(equipes).length;
+  $("#nbMatchs").textContent = Object.keys(matchs).length;
+  $("#navLive").hidden = !live.matchId;
+}
 const envoyer = (u, ok) => api.maj(u).then(() => ok && toast(ok)).catch((e) => { toast("Erreur : " + (e.code || e.message), true); throw e; });
 
 api.ecouter("prive", (v) => {
   equipes = v?.equipes || {};
   matchs = v?.matchs || {};
-  rendreEquipes(); rendreMatchs(); rendreSelects(); rendreTrouves();
+  rendreEquipes(); rendreMatchs(); rendreSelects(); rendreTrouves(); rendreNav();
 }, (e) => fatal("Lecture refusée (" + esc(e.code) + "). As-tu ajouté les règles Firebase du dossier commentaire ?"));
-api.ecouter("live", (v) => { live = v || {}; rendreMatchs(); });
+api.ecouter("live", (v) => { live = v || {}; rendreMatchs(); rendreNav(); });
 
 const nomEq = (eid) => equipes[eid] ? `${equipes[eid].nomAffiche || equipes[eid].club} · ${equipes[eid].equipe || ""}` : "(équipe supprimée)";
 const pastille = (eq) => `<span class="pastille" style="background:${esc(eq?.couleur || "#6B6258")};color:${texteSur(eq?.couleur)}">${esc((eq?.court || "?").toUpperCase())}</span>`;
@@ -228,16 +284,17 @@ $("#trouves").addEventListener("click", (ev) => {
   if (!b) return;
   const f = trouves[Number(b.dataset.trouve)];
   const deja = dejaImportee(f);
-  const garde = deja ? Object.fromEntries(["nomAffiche", "court", "couleur", "logo", "presentation", "creneaux", "recrutement", "instagram", "site"].filter((k) => deja[1][k]).map((k) => [k, deja[1][k]])) : {};
-  ouvrirEditeur(deja ? deja[0] : null, { ...f, ...garde }, deja ? "Réimport : joueurs et infos du formulaire remplacés ; nom affiché, abréviation, couleur, logo et infos du club gardés." : "Nouvelle fiche importée : vérifie surtout la couleur, l'abréviation et les noms.");
+  const garde = deja ? Object.fromEntries(["nomAffiche", "court", "couleur", "logo", "instagram", "site"].filter((k) => deja[1][k]).map((k) => [k, deja[1][k]])) : {};
+  ouvrirEditeur(deja ? deja[0] : null, { ...f, ...garde }, deja ? "Réimport : joueurs et infos du formulaire remplacés ; nom affiché, abréviation, couleur, logo et réseaux gardés." : "Nouvelle fiche importée : vérifie surtout la couleur, l'abréviation et les noms.");
 });
 
 // ================= Éditeur =================
 let edition = null;   // { id, fiche }
-const POSTES = ["", "Passeur", "Pointu", "Central", "Réceptionneur-attaquant", "Libéro", "Polyvalent"];
+const POSTES = ["", "Passeur", "Pointu", "Pointu / R4", "Central", "Réceptionneur-attaquant", "Libéro", "Polyvalent"];
+const MAX_CAPITAINES = 2;
 
-function ouvrirEditeur(eid, fiche, aide = "") {
-  edition = { id: eid || id(), nouveau: !eid || !equipes[eid] };
+function ouvrirEditeur(eid, fiche, aide = "", retour = "") {
+  edition = { id: eid || id(), nouveau: !eid || !equipes[eid], retour };
   const f = fiche || equipes[eid] || {};
   $("#aideEditeur").textContent = aide || (edition.nouveau ? "Nouvelle équipe." : "Modification de la fiche.");
   $("#eClub").value = f.club || "";
@@ -256,9 +313,6 @@ function ouvrirEditeur(eid, fiche, aide = "") {
   $("#eDirect").value = f.direct || "";
   $("#eReplay").value = f.replay || "";
   $("#eAnecdotes").value = f.anecdotes || "";
-  $("#ePresentation").value = f.presentation || "";
-  $("#eCreneaux").value = f.creneaux || "";
-  $("#eRecrutement").value = f.recrutement || "";
   $("#eInstagram").value = f.instagram || "";
   $("#eSite").value = f.site || "";
   $("#eFlocage").checked = !!f.montrerFlocage;
@@ -268,8 +322,10 @@ function ouvrirEditeur(eid, fiche, aide = "") {
   (f.joueurs || []).filter(Boolean).forEach(ajouterLigne);
   $("#supprEquipe").hidden = edition.nouveau;
   majApercu();
+  vue("equipe");
+  $("#blocNouvelle").hidden = true; $("#blocImport").hidden = true;
   $("#editeur").hidden = false;
-  $("#editeur").scrollIntoView({ behavior: "smooth", block: "start" });
+  window.scrollTo({ top: 0 });
 }
 function ajouterLigne(j = {}) {
   const tr = document.createElement("tr");
@@ -278,13 +334,22 @@ function ajouterLigne(j = {}) {
     <td><input type="text" data-k="nom" aria-label="Nom" value="${esc(j.nom || "")}"></td>
     <td><select data-k="poste" aria-label="Poste">${POSTES.map((p) => `<option value="${esc(p)}"${p === (j.poste || "") ? " selected" : ""}>${esc(p || "—")}</option>`).join("")}</select></td>
     <td><input type="text" data-k="flocage" aria-label="Flocage" value="${esc(j.flocage || "")}"></td>
-    <td class="c"><input type="radio" name="capitaine" data-k="capitaine" aria-label="Capitaine"${j.capitaine ? " checked" : ""}></td>
+    <td class="c"><input type="checkbox" data-k="capitaine" aria-label="Capitaine"${j.capitaine ? " checked" : ""}></td>
     <td class="c"><input type="checkbox" data-k="libero" aria-label="Libéro"${j.libero ? " checked" : ""}></td>
     <td><button class="btn petit danger" type="button" data-retirer aria-label="Retirer ce joueur">✕</button></td>`;
   $("#eJoueurs").appendChild(tr);
 }
 $("#ajoutJoueur").addEventListener("click", () => { ajouterLigne({}); $("#eJoueurs tr:last-child input")?.focus(); });
 $("#eJoueurs").addEventListener("click", (ev) => { if (ev.target.closest("[data-retirer]")) ev.target.closest("tr").remove(); });
+// Deux capitaines au maximum
+$("#eJoueurs").addEventListener("change", (ev) => {
+  const c = ev.target.closest('[data-k="capitaine"]');
+  if (!c || !c.checked) return;
+  if ($$('#eJoueurs [data-k="capitaine"]:checked').length > MAX_CAPITAINES) {
+    c.checked = false;
+    toast(`${MAX_CAPITAINES} capitaines au maximum : décoche d'abord l'autre.`, true);
+  }
+});
 function lireJoueursTable() {
   return $$("#eJoueurs tr").map((tr) => {
     const v = (k) => tr.querySelector(`[data-k="${k}"]`);
@@ -313,7 +378,12 @@ $("#eClub").addEventListener("change", () => {
   if (!$("#eCourt").value) $("#eCourt").value = abreviation($("#eClub").value);
   majApercu();
 });
-function fermerEditeur() { edition = null; $("#editeur").hidden = true; }
+function fermerEditeur() {
+  const retour = edition?.retour;
+  edition = null; $("#editeur").hidden = true;
+  $("#blocNouvelle").hidden = false; $("#blocImport").hidden = false;
+  if (retour) vue(retour);
+}
 $("#annulerEdition").addEventListener("click", fermerEditeur);
 $("#enregistrerEquipe").addEventListener("click", () => {
   const nomAffiche = $("#eNomAffiche").value.trim() || nomCourtClub($("#eClub").value);
@@ -327,8 +397,7 @@ $("#enregistrerEquipe").addEventListener("click", () => {
     logo: $("#eLogo").value.trim(), coach: $("#eCoach").value.trim(),
     direct: $("#eDirect").value, replay: $("#eReplay").value,
     anecdotes: $("#eAnecdotes").value.trim(), montrerFlocage: $("#eFlocage").checked,
-    presentation: $("#ePresentation").value.trim(), creneaux: $("#eCreneaux").value.trim(),
-    recrutement: $("#eRecrutement").value.trim(), instagram: $("#eInstagram").value.trim(), site: $("#eSite").value.trim(),
+    instagram: $("#eInstagram").value.trim(), site: $("#eSite").value.trim(),
     joueurs: lireJoueursTable(), maj: api.ts()
   };
   const eid = edition.id;
@@ -341,27 +410,50 @@ doubleAppui($("#supprEquipe"), "Sûr ? Appuie encore", () => {
   envoyer({ [`prive/equipes/${edition.id}`]: null }, "Équipe supprimée").then(fermerEditeur).catch(() => {});
 });
 $("#nouvelleEquipe").addEventListener("click", () => ouvrirEditeur(null, { joueurs: [] }, "Équipe saisie à la main."));
+$("#versCompo").addEventListener("click", () => vue("equipe"));
 
 // ================= Liste des équipes =================
+const sansAcc = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const nomClub = (e) => e?.nomAffiche || e?.club || "?";
 function rendreEquipes() {
-  const l = Object.entries(equipes).sort(([, a], [, b]) => (a.nomAffiche || "").localeCompare(b.nomAffiche || "") || (a.equipe || "").localeCompare(b.equipe || ""));
-  $("#equipes").innerHTML = l.length ? l.map(([eid, e]) => `<div class="item">${pastille(e)}
-    <div class="infos"><b>${esc(e.nomAffiche || e.club)} · ${esc(e.equipe || "")}</b>
-      <small>${esc([e.categorie, e.genre, e.niveau, e.championnat].filter(Boolean).join(" · ")) || "—"} · ${(e.joueurs || []).length} joueurs${e.direct === "non" ? ' · <span class="alerte">refuse le direct</span>' : ""}${e.replay ? " · " + esc(NOMS_REPLAY[e.replay] || "") : ""}</small></div>
-    <button class="btn" type="button" data-editer="${esc(eid)}">Modifier</button></div>`).join("")
-    : `<div class="vide">Aucune équipe pour l'instant : importe les réponses du formulaire ci-dessus.</div>`;
+  const q = sansAcc($("#chEquipes").value).trim();
+  const l = Object.entries(equipes)
+    .filter(([, e]) => !q || sansAcc([e.nomAffiche, e.club, e.court, e.equipe, e.categorie, e.niveau, e.championnat, e.genre].join(" ")).includes(q))
+    .sort(([, a], [, b]) => nomClub(a).localeCompare(nomClub(b)) || (a.equipe || "").localeCompare(b.equipe || ""));
+  let club = null;
+  $("#equipes").innerHTML = l.length ? l.map(([eid, e]) => {
+    const titre = nomClub(e) !== club ? `<div class="groupe">${esc(club = nomClub(e))}</div>` : "";
+    const nb = Object.values(matchs).filter((m) => m.A === eid || m.B === eid).length;
+    return `${titre}<div class="item">${pastille(e)}
+    <div class="infos"><b>${esc(e.equipe || nomClub(e))}</b>
+      <small>${esc([e.categorie, e.genre, e.niveau, e.championnat].filter(Boolean).join(" · ")) || "—"} · ${(e.joueurs || []).length} joueurs${nb ? ` · ${nb} match${nb > 1 ? "s" : ""}` : ""}${e.direct === "non" ? ' · <span class="alerte">refuse le direct</span>' : ""}${e.replay ? " · " + esc(NOMS_REPLAY[e.replay] || "") : ""}</small></div>
+    <button class="btn" type="button" data-match-avec="${esc(eid)}">+ Match</button>
+    <button class="btn" type="button" data-editer="${esc(eid)}">Modifier</button></div>`;
+  }).join("")
+    : `<div class="vide">${q ? "Aucune équipe ne correspond." : "Aucune équipe pour l'instant : va dans « Composer une équipe »."}</div>`;
 }
+$("#chEquipes").addEventListener("input", rendreEquipes);
 $("#equipes").addEventListener("click", (ev) => {
   const b = ev.target.closest("[data-editer]");
-  if (b) ouvrirEditeur(b.dataset.editer);
+  if (b) { ouvrirEditeur(b.dataset.editer, null, "", "equipes"); return; }
+  const m = ev.target.closest("[data-match-avec]");
+  if (m) {
+    vue("matchs");
+    $("#detailNouveau").open = true;
+    $("#mA").value = m.dataset.matchAvec;
+    $("#mA").dispatchEvent(new Event("change"));
+    $("#mB").focus();
+  }
 });
 
 // ================= Création de match =================
 $("#mFormat").innerHTML = Object.entries(CFG.formats).map(([k, f]) => `<option value="${k}">${esc(f.nom)}</option>`).join("");
 function rendreSelects() {
-  const opts = `<option value="">— choisir —</option>` + Object.entries(equipes)
-    .sort(([, a], [, b]) => (a.nomAffiche || "").localeCompare(b.nomAffiche || ""))
-    .map(([eid]) => `<option value="${esc(eid)}">${esc(nomEq(eid))}</option>`).join("");
+  const groupes = {};
+  Object.entries(equipes)
+    .sort(([, a], [, b]) => nomClub(a).localeCompare(nomClub(b)) || (a.equipe || "").localeCompare(b.equipe || ""))
+    .forEach(([eid, e]) => (groupes[nomClub(e)] ||= []).push(`<option value="${esc(eid)}">${esc(nomClub(e))} · ${esc(e.equipe || e.court || "")}</option>`));
+  const opts = `<option value="">— choisir —</option>` + Object.entries(groupes).map(([club, o]) => `<optgroup label="${esc(club)}">${o.join("")}</optgroup>`).join("");
   for (const s of ["#mA", "#mB"]) { const v = $(s).value; $(s).innerHTML = opts; $(s).value = v; }
 }
 $("#mA").addEventListener("change", () => {
@@ -419,9 +511,24 @@ function ecrireCompo(mid, cote, liste) {
   envoyer(u).catch(() => {});
 }
 const ouverts = new Set();
+const aujourdhui = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 function rendreMatchs() {
-  const l = Object.entries(matchs).sort(([, a], [, b]) => (b.date || "").localeCompare(a.date || ""));
-  $("#matchs").innerHTML = l.length ? l.map(([mid, m]) => {
+  const q = sansAcc($("#chMatchs").value).trim();
+  const auj = aujourdhui();
+  const cle = (m) => (m.date || "9999") + " " + (m.heure || "");
+  const tous = Object.entries(matchs).filter(([, m]) => !q || sansAcc([nomClub(equipes[m.A]), equipes[m.A]?.equipe, equipes[m.A]?.court, nomClub(equipes[m.B]), equipes[m.B]?.equipe, equipes[m.B]?.court, m.competition, m.salle, dateLongue(m.date)].join(" ")).includes(q));
+  const direct = tous.filter(([mid]) => live.matchId === mid);
+  const joue = ([mid, m]) => live.matchId !== mid && (m.resultat || (m.date && m.date < auj));
+  const venir = tous.filter((x) => live.matchId !== x[0] && !joue(x)).sort(([, a], [, b]) => cle(a).localeCompare(cle(b)));
+  const joues = tous.filter(joue).sort(([, a], [, b]) => cle(b).localeCompare(cle(a)));
+  const groupe = (titre, liste) => liste.length ? `<div class="groupe">${titre} · ${liste.length}</div>` + liste.map(carteMatch).join("") : "";
+  // Direct sur un match qui n'est plus dans la liste (supprimé) : bouton en haut
+  $("#retirerDirect").hidden = !(live.matchId && !matchs[live.matchId]);
+  $("#matchs").innerHTML = tous.length ? groupe("En direct", direct) + groupe("À venir", venir) + groupe("Joués", joues)
+    : `<div class="vide">${q ? "Aucun match ne correspond." : "Aucun match. Crée-le une fois les deux équipes enregistrées."}</div>`;
+  lierBoutonsMatchs();
+}
+function carteMatch([mid, m]) {
     const eA = equipes[m.A], eB = equipes[m.B];
     const enDirect = live.matchId === mid;
     const refus = [eA, eB].filter((e) => e?.direct === "non").map((e) => e.nomAffiche);
@@ -447,14 +554,15 @@ function rendreMatchs() {
         <div class="colonnes">${presentsBloc}</div></details>
       <div class="rangee">
         ${enDirect
-          ? `<button class="btn plein" type="button" data-majdirect="${esc(mid)}">Mettre à jour l'overlay</button><a class="btn" href="${esc(lien("controle.html"))}">Ouvrir le contrôle →</a>`
+          ? `<button class="btn plein" type="button" data-majdirect="${esc(mid)}">Mettre à jour l'overlay</button><a class="btn" href="${esc(lien("controle.html"))}">Ouvrir le contrôle →</a><button class="btn danger" type="button" data-retirer-direct="${esc(mid)}">Retirer du direct</button>`
           : `<button class="btn plein" type="button" data-direct="${esc(mid)}">Mettre en direct</button>`}
         <a class="btn" href="${esc(lien("visuels.html", { m: mid }))}">Visuels Instagram</a>
         <span style="flex:1 1 auto"></span>
         <button class="btn petit danger" type="button" data-suppr="${esc(mid)}">Supprimer</button>
       </div></div>`;
-  }).join("") : `<div class="vide">Aucun match. Crée-le une fois les deux équipes enregistrées.</div>`;
-
+}
+function lierBoutonsMatchs() {
+  $$("[data-retirer-direct]").forEach(lierRetirer);
   $$("[data-direct]").forEach((b) => {
     const mid = b.dataset.direct;
     const enCours = live.matchId && live.matchId !== mid && (live.points || "").length > 0 && !live.termine;
@@ -494,6 +602,26 @@ $("#matchs").addEventListener("click", (ev) => {
   envoyer({ "live/match": vueMatch(m, equipes[m.A], equipes[m.B]) }, "Overlay mis à jour (le score n'a pas bougé)").catch(() => {});
 });
 
+// Plus aucun match en direct : l'overlay se vide, le contrôle affiche « Aucun match en direct ».
+// Si un match est commencé et pas fini, il faut appuyer deux fois (le score en cours serait perdu).
+function retirerDuDirect() {
+  envoyer({ live: null }, "Plus de match en direct").catch(() => {});
+}
+function lierRetirer(b) {
+  let arme = null;
+  const texte = b.textContent;
+  const desarmer = () => { clearTimeout(arme); arme = null; b.textContent = texte; b.classList.remove("arme"); };
+  b.addEventListener("click", () => {
+    const enCours = (live.points || "").length > 0 && !live.termine;
+    if (!enCours || arme) { desarmer(); retirerDuDirect(); return; }
+    b.textContent = "Match en cours, score perdu : appuie encore";
+    b.classList.add("arme");
+    arme = setTimeout(desarmer, 3500);
+  });
+}
+lierRetirer($("#retirerDirect"));
+$("#chMatchs").addEventListener("input", rendreMatchs);
+
 function mettreEnDirect(mid) {
   const m = matchs[mid];
   if (!equipes[m.A] || !equipes[m.B]) { toast("Une des deux équipes n'existe plus.", true); return; }
@@ -510,12 +638,11 @@ $("#exemple").addEventListener("click", () => {
     source: "exemple-" + court, club, nomAffiche: club, court, equipe, categorie: "Seniors", genre: "Mixte", niveau: "Départemental",
     championnat: "Excellence B Mixte", couleur, coach: "Alex", direct: "oui", replay: "public", montrerFlocage: true,
     anecdotes: "Exemple fictif pour tester l'outil.",
-    presentation: "Club fictif pour tester l'outil, ambiance feu de camp garantie.", creneaux: "Mardi et jeudi 20h · Gymnase des Pins",
-    recrutement: "On cherche des joueuses et joueurs tous niveaux", instagram: "@" + club.toLowerCase().replace(/[^a-z]/g, ""), site: "",
-    joueurs: noms.map(([num, prenom, nom, poste, flocage], i) => ({ num: String(num), prenom, nom, poste, flocage: flocage || "", capitaine: i === 1, libero: poste === "Libéro" }))
+    instagram: "@" + club.toLowerCase().replace(/[^a-z]/g, ""), site: "",
+    joueurs: noms.map(([num, prenom, nom, poste, flocage], i) => ({ num: String(num), prenom, nom, poste, flocage: flocage || "", capitaine: i === 1 || i === 3, libero: poste === "Libéro" }))
   });
   envoyer({
-    "prive/equipes/exA": ex("Les Braises", "BRA", "#D3121F", "Mixte 1", [[2, "Camille", "MARTIN", "Passeur"], [5, "Hugo", "BERNARD", "Central", "H. LE MUR"], [7, "Léa", "PETIT", "Réceptionneur-attaquant"], [9, "Noé", "ROBERT", "Pointu", "N. CANON"], [12, "Inès", "RICHARD", "Libéro"], [14, "Sacha", "DUBOIS", "Central"]]),
+    "prive/equipes/exA": ex("Les Braises", "BRA", "#D3121F", "Mixte 1", [[2, "Camille", "MARTIN", "Passeur"], [5, "Hugo", "BERNARD", "Central", "H. LE MUR"], [7, "Léa", "PETIT", "Réceptionneur-attaquant"], [9, "Noé", "ROBERT", "Pointu / R4", "N. CANON"], [12, "Inès", "RICHARD", "Libéro"], [14, "Sacha", "DUBOIS", "Central"]]),
     "prive/equipes/exB": ex("Cendres Volley", "CEN", "#1D4ED8", "Mixte 2", [[1, "Jules", "MOREAU", "Passeur"], [4, "Emma", "LAURENT", "Central"], [6, "Tom", "SIMON", "Réceptionneur-attaquant"], [8, "Lina", "MICHEL", "Pointu"], [11, "Paul", "LEFEBVRE", "Libéro"]])
   }, "Deux équipes d'exemple ajoutées").catch(() => {});
 });
