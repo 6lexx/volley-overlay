@@ -44,9 +44,11 @@
   #score .ligne { display: flex; height: 70px; }
   #score .nom { width: 176px; display: flex; align-items: center; padding-left: 20px; font-family: var(--cond); font-weight: 800; font-size: 48px; letter-spacing: 1px; line-height: 1; }
   #score .case { margin-left: -14px; display: flex; align-items: center; justify-content: center; font-family: var(--cond); font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
-  #score .serv { width: 72px; background: var(--nuit); }
-  #score .serv img { width: 40px; height: 40px; display: block; transition: opacity .2s; }
-  #score .serv img.non { opacity: 0; }
+  /* Service : le ballon seul, à droite des points (pas de case) */
+  #score .serv { width: 56px; margin-left: 4px; display: flex; align-items: center; justify-content: center; }
+  #score .serv img { width: 44px; height: 44px; display: block; transition: opacity .2s, transform .2s; }
+  #score .serv img.non { opacity: 0; transform: scale(.7); }
+  #score .sets[hidden] { display: none; }
   #score .sets { width: 72px; background: var(--nuit-2); color: var(--braise); font-size: 46px; }
   #score .pts { width: 128px; padding-right: 8px; background: var(--nuit); font-size: 66px; color: var(--doux); }
   #score .ligne.mene .pts { color: var(--texte); }
@@ -164,8 +166,8 @@
   <div id="zoneScore">
   <div id="score" class="bloc gauche cache">
     <div class="onglets"><div class="ong compet bz-d" id="sCompet"></div><div class="ong set bz" id="sSet"></div></div>
-    <div class="ligne" id="lA"><div class="nom bz-d" id="nA"></div><div class="case serv bz"><img id="bA" src="assets/ballon.png" alt=""></div><div class="case sets bz" id="stA">0</div><div class="case pts bz" id="pA">0</div></div>
-    <div class="ligne" id="lB"><div class="nom bz-d" id="nB"></div><div class="case serv bz"><img id="bB" src="assets/ballon.png" alt=""></div><div class="case sets bz" id="stB">0</div><div class="case pts bz" id="pB">0</div></div>
+    <div class="ligne" id="lA"><div class="nom bz-d" id="nA"></div><div class="case sets bz" id="stA">0</div><div class="case pts bz" id="pA">0</div><div class="serv"><img id="bA" src="assets/ballon.png" alt=""></div></div>
+    <div class="ligne" id="lB"><div class="nom bz-d" id="nB"></div><div class="case sets bz" id="stB">0</div><div class="case pts bz" id="pB">0</div><div class="serv"><img id="bB" src="assets/ballon.png" alt=""></div></div>
     <div class="histo" id="histo"></div>
   </div>
   <div id="cote" class="bandeau" hidden><div class="a braise bz-d">Changement de côté</div></div>
@@ -234,6 +236,9 @@ function rendre() {
     $("#p" + c).textContent = pts;
     $("#b" + c).classList.toggle("non", etat.service !== c);
   }
+  // Sets cachés tant que c'est 0-0 (premier set)
+  const sansSets = !etat.gagnes.A && !etat.gagnes.B;
+  $("#stA").hidden = $("#stB").hidden = sansSets;
   const ptsA = etat.fini ? 0 : etat.courant.A, ptsB = etat.fini ? 0 : etat.courant.B;
   $("#lA").classList.toggle("mene", etat.fini ? etat.gagnant === "A" : ptsA >= ptsB);
   $("#lB").classList.toggle("mene", etat.fini ? etat.gagnant === "B" : ptsB >= ptsA);
