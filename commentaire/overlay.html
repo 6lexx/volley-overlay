@@ -120,6 +120,14 @@
   #victoire .sc .l { font-size: 110px; color: #8F867A; }
   #victoire .detail { align-self: flex-start; margin-top: 4px; background: rgba(22,19,15,.9); font-family: var(--cond); font-weight: 600; font-size: 26px; padding: 6px 36px 6px 22px; --biais: 12px; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
 
+  /* ---------- Diffusé par (haut droite, discret, en rotation) ---------- */
+  #diffusion { position: absolute; right: 48px; top: 40px; display: grid; filter: drop-shadow(0 6px 18px rgba(0,0,0,.4)); }
+  #diffusion .d { grid-area: 1 / 1; justify-self: end; display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 30px 0 26px; background: rgba(22,19,15,.9); --biais: 14px;
+    font-family: var(--cond); font-weight: 700; font-size: 25px; letter-spacing: .5px; white-space: nowrap; color: var(--texte); opacity: 0; transition: opacity .6s ease; }
+  #diffusion .d.on { opacity: 1; }
+  #diffusion .d svg { width: 26px; height: 26px; color: var(--braise); flex: 0 0 auto; }
+  #diffusion .d small { font-size: 25px; font-weight: 600; color: var(--doux); letter-spacing: .5px; }
+
   /* ---------- Commentateur (bas gauche, monte au-dessus du récap / de la victoire) ---------- */
   #commentateur { position: absolute; left: 48px; bottom: 64px; display: flex; flex-direction: column; filter: drop-shadow(0 8px 22px rgba(0,0,0,.45)); transition: opacity .25s ease-out, transform .25s ease-out, bottom .3s ease-out; }
   #commentateur .tete { align-self: flex-start; font-family: var(--cond); font-weight: 800; font-size: 24px; letter-spacing: 3px; padding: 5px 34px 5px 20px; --biais: 14px; text-transform: uppercase; }
@@ -128,7 +136,7 @@
   #commentateur .prenom { font-family: var(--cond); font-weight: 800; font-size: 60px; line-height: 1; letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; }
   #commentateur .insta { display: flex; align-items: center; gap: 10px; font-family: var(--cond); font-weight: 700; font-size: 28px; letter-spacing: .5px; color: var(--doux); white-space: nowrap; }
   #commentateur .insta svg { width: 26px; height: 26px; color: var(--braise); flex: 0 0 auto; }
-  #commentateur .rs { position: relative; margin-left: -20px; width: 400px; background: var(--nuit); --biais: 24px; }
+  #commentateur .rs { position: relative; margin-left: -20px; width: 480px; background: var(--nuit); --biais: 24px; }
   #commentateur .r { position: absolute; inset: 0; display: flex; align-items: center; gap: 18px; padding: 0 54px 0 46px; opacity: 0; transition: opacity .6s ease; }
   #commentateur .r.on { opacity: 1; }
   #commentateur .r svg { width: 46px; height: 46px; color: var(--braise); flex: 0 0 auto; }
@@ -180,6 +188,7 @@
   <div id="recap" class="bloc bas cache"></div>
   <div id="victoire" class="bloc bas cache"></div>
   <div id="commentateur" class="bloc gauche cache"></div>
+  <div id="diffusion" class="bloc cache" aria-hidden="true"></div>
 </div>
 
 <script src="config.js"></script>
@@ -245,6 +254,14 @@ function rendre() {
   const histo = etat.sets.map((s, i) => `<div class="${i ? "bz" : "bz-d"}">S${i + 1} · ${s.A}-${s.B}</div>`).join("");
   if ($("#histo").innerHTML !== histo) $("#histo").innerHTML = histo;
   montrer($("#score"), visible && hType !== "affiche" && !effVisible);
+
+  // --- Diffusé par / réseaux : avec le score, en rotation ---
+  const ds = $$("#diffusion .d");
+  if (ds.length) {
+    const i = Math.floor(Date.now() / (DIF.rotationSec * 1000)) % ds.length;
+    ds.forEach((d, k) => d.classList.toggle("on", k === i));
+  }
+  montrer($("#diffusion"), ds.length > 0 && visible && hType !== "affiche" && !effVisible);
 
   // --- Changement de côté au tie-break ---
   const plein = hType === "affiche" || effVisible;       // écran assombri : pas de bandeaux
@@ -420,6 +437,21 @@ const ICONES = {
   twitch: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.5 2 3 5.8V20h4.8v2.5h2.7L13 20h3.8L21 15.8V2H4.5Zm14.6 12.9-2.9 2.9h-4.4l-2.5 2.5v-2.5H5.6V3.9h13.5v11Z"/><path d="M15.5 7.2h1.9v5.5h-1.9zM10.4 7.2h1.9v5.5h-1.9z"/></svg>`,
   youtube: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.8 15.1V8.9l5.8 3.1-5.8 3.1Z"/></svg>`
 };
+ICONES.tipeee = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.2 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5L12 21.2Z"/></svg>`;
+
+// Mention discrète pendant le match (haut droite), un élément à la fois
+const DIF = Object.assign({
+  rotationSec: 10,
+  elements: [
+    { type: "twitch",    avant: "Diffusé par", texte: CFG.twitch || "silex62" },
+    { type: "youtube",   avant: "Replays",     texte: "@6silex" },
+    { type: "instagram", avant: "Insta",       texte: "@silex62_twitch" },
+    { type: "tipeee",    avant: "Soutenir",    texte: "tipeee.com/silex62" }
+  ]
+}, CFG.diffusion || {});
+$("#diffusion").innerHTML = (DIF.elements || []).map((e) =>
+  `<div class="d bz">${ICONES[e.type] || ""}${e.avant ? `<small>${esc(e.avant)}</small>` : ""}<span>${esc(e.texte)}</span></div>`).join("");
+
 const COM = Object.assign({
   titre: "Au micro", prenom: "Matthys", instagram: "@matthys62245",
   reseaux: [{ type: "twitch", texte: CFG.twitch || "silex62", legende: "En direct sur Twitch" }, { type: "youtube", texte: "@6silex", legende: "Replays sur YouTube" }],
