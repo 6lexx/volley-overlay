@@ -45,7 +45,6 @@ export function vueEquipe(eq, presents) {
     texte: texteSur(couleur),
     logo: eq?.logo || "",
     club: {
-      presentation: eq?.presentation || "", creneaux: eq?.creneaux || "", recrutement: eq?.recrutement || "",
       instagram: eq?.instagram ? "@" + String(eq.instagram).replace(/^@/, "") : "", site: eq?.site || ""
     },
     joueurs: joueursDuJour(eq, presents).map((j) => ({
