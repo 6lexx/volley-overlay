@@ -75,11 +75,11 @@ export function lireReponses(texte) {
 export function ficheDepuisReponse(r) {
   const joueurs = lireJoueurs(r.joueurs);
   const { flocages, reste } = lireFlocages(r.anecdotes);
-  const cap = (String(r.capitaine).match(/\d+/) || [])[0];
+  const caps = (String(r.capitaine ?? "").match(/\d+/g) || []).map((n) => String(Number(n))).slice(0, 2);   // 2 capitaines possibles
   const libs = (String(r.liberos).match(/\d+/g) || []);
   for (const j of joueurs) {
     if (flocages[j.num]) j.flocage = flocages[j.num];
-    if (cap && j.num === cap) j.capitaine = true;
+    if (caps.includes(j.num)) j.capitaine = true;
     if (libs.includes(j.num) || j.poste === "Libéro") { j.libero = true; if (!j.poste) j.poste = "Libéro"; }
   }
   const couleur = devinerCouleur(r.couleur);
@@ -109,6 +109,7 @@ export function ficheDepuisReponse(r) {
 
 // ---------- Joueurs ----------
 const POSTES = [
+  [/^(pointur4|(pointu|pointue|oppose|opposee?|opposite)\s*(\/|-|et|ou|\+)?\s*r4|r4\s*(\/|-|et|ou|\+)?\s*(pointu|pointue|oppose|opposee?))$/, "Pointu / R4"],
   [/^(passeu(r|se)|passe|pass)$/, "Passeur"],
   [/^(pointu|pointue|opposite|oppose|opposee?)$/, "Pointu"],
   [/^(central|centrale|centre|contreur)$/, "Central"],
@@ -132,9 +133,15 @@ export function lireJoueurs(texte) {
     const m = /^(?:n[°o]\s*)?(\d{1,3})\s*[-–.:)/]?\s*(.*)$/i.exec(l);
     if (!m) continue;
     const num = String(Number(m[1]));
-    let parts = m[2].split(/\t|\s+[-–|]\s*|\s*[-–|]\s+|\s*[;,]\s*|\s*\/\s*/).map((x) => x.trim()).filter(Boolean);
+    // « Pointu/R4 », « pointu - r4 », « R4 ou pointu »… → un seul poste (jeton recollé avant le découpage)
+    const reste = m[2].replace(/(?<![\p{L}\d])(?:(?:pointue?|oppos[ée]e?|opposite)\s*(?:\/|-|\+|et|ou)?\s*r4|r4\s*(?:\/|-|\+|et|ou)?\s*(?:pointue?|oppos[ée]e?))(?![\p{L}\d])/giu, "\tPOINTUR4\t");
+    let parts = reste.split(/\t|\s+[-–|]\s*|\s*[-–|]\s+|\s*[;,]\s*|\s*\/\s*/).map((x) => x.trim()).filter(Boolean);
+    // « Pointu / R4 » est coupé en deux par le « / » : on recolle les deux postes
     let poste = null;
-    parts = parts.filter((p) => { const q = posteNormal(p); if (q && !poste) { poste = q; return false; } return true; });
+    const vus = [];
+    parts = parts.filter((p) => { const q = posteNormal(p); if (q) { vus.push(q); return false; } return true; });
+    if (vus.includes("Pointu") && (vus.includes("Réceptionneur-attaquant") || vus.includes("Pointu / R4"))) poste = "Pointu / R4";
+    else poste = vus[0] || null;
     let mots = parts.join(" ").split(/\s+/).filter(Boolean);
     if (!poste && mots.length > 1) {
       const q = posteNormal(mots[mots.length - 1]);
