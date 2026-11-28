@@ -40,9 +40,11 @@ window.COMMENTAIRE_CONFIG = {
     rotationSec: 8
   },
 
-  // Mention discrète en haut à droite pendant le match, un élément à la fois
+  // Panneau discret en haut à droite pendant le match : sort d'un trait,
+  // fait défiler les réseaux un par un, rentre, puis pause
   diffusion: {
-    rotationSec: 10,
+    rotationSec: 10,                   // durée de chaque réseau dans le panneau
+    pauseSec:    120,                  // temps sans panneau entre deux passages
     elements: [                        // avant = petit texte gris, texte = en blanc
       { type: "twitch",    avant: "Diffusé par", texte: "silex62" },
       { type: "youtube",   avant: "Replays",     texte: "@6silex" },
