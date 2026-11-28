@@ -121,8 +121,15 @@
   #victoire .detail { align-self: flex-start; margin-top: 4px; background: rgba(22,19,15,.9); font-family: var(--cond); font-weight: 600; font-size: 26px; padding: 6px 36px 6px 22px; --biais: 12px; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
 
   /* ---------- Diffusé par (haut droite, discret, en rotation) ---------- */
-  #diffusion { position: absolute; right: 48px; top: 40px; display: grid; filter: drop-shadow(0 6px 18px rgba(0,0,0,.4)); }
-  #diffusion .d { grid-area: 1 / 1; justify-self: end; display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 30px 0 26px; background: rgba(22,19,15,.9); --biais: 14px;
+  /* Cycle : le trait descend du haut de l'écran → le panneau sort du trait → rotation des réseaux
+     → le panneau rentre dans le trait → le trait remonte → pause (diffusion.pauseSec) */
+  #diffusion { position: absolute; right: 48px; top: 0; display: flex; align-items: flex-start; filter: drop-shadow(0 6px 18px rgba(0,0,0,.4)); }
+  #diffusion .fen { margin-top: 40px; overflow: hidden; }
+  #diffusion .pile { display: grid; transform: translateX(101%); transition: transform .45s cubic-bezier(.5,0,.75,0); }
+  #diffusion.ouvert .pile { transform: none; transition: transform .55s cubic-bezier(.2,.8,.2,1); }
+  #diffusion .trait { width: 4px; height: 98px; background: var(--braise); box-shadow: 0 0 10px rgba(240,140,40,.45); transform: scaleY(0); transform-origin: 50% 0; transition: transform .4s cubic-bezier(.5,0,.75,0); }
+  #diffusion.trait-on .trait { transform: scaleY(1); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+  #diffusion .d { grid-area: 1 / 1; justify-self: end; clip-path: polygon(var(--biais) 0, 100% 0, 100% 100%, 0 100%); display: flex; align-items: center; gap: 12px; height: 46px; padding: 0 30px 0 26px; background: rgba(22,19,15,.9); --biais: 14px;
     font-family: var(--cond); font-weight: 700; font-size: 25px; letter-spacing: .5px; white-space: nowrap; color: var(--texte); opacity: 0; transition: opacity .6s ease; }
   #diffusion .d.on { opacity: 1; }
   #diffusion .d svg { width: 26px; height: 26px; color: var(--braise); flex: 0 0 auto; }
@@ -257,11 +264,15 @@ function rendre() {
 
   // --- Diffusé par / réseaux : avec le score, en rotation ---
   const ds = $$("#diffusion .d");
-  if (ds.length) {
-    const i = Math.floor(Date.now() / (DIF.rotationSec * 1000)) % ds.length;
-    ds.forEach((d, k) => d.classList.toggle("on", k === i));
+  const difOk = ds.length > 0 && visible && hType !== "affiche" && !effVisible;
+  if (difOk && difT0 === null) difT0 = Date.now() + 2000;     // premier passage 2 s après l'apparition du score
+  if (ds.length && difT0 !== null) {
+    const ph = phaseDiffusion(Date.now() - difT0, ds.length);
+    $("#diffusion").classList.toggle("trait-on", ph.trait);
+    $("#diffusion").classList.toggle("ouvert", ph.ouvert);
+    ds.forEach((d, k) => d.classList.toggle("on", k === ph.i));
   }
-  montrer($("#diffusion"), ds.length > 0 && visible && hType !== "affiche" && !effVisible);
+  montrer($("#diffusion"), difOk);
 
   // --- Changement de côté au tie-break ---
   const plein = hType === "affiche" || effVisible;       // écran assombri : pas de bandeaux
@@ -442,6 +453,7 @@ ICONES.tipeee = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.2 
 // Mention discrète pendant le match (haut droite), un élément à la fois
 const DIF = Object.assign({
   rotationSec: 10,
+  pauseSec: 120,
   elements: [
     { type: "twitch",    avant: "Diffusé par", texte: CFG.twitch || "silex62" },
     { type: "youtube",   avant: "Replays",     texte: "@6silex" },
@@ -449,8 +461,24 @@ const DIF = Object.assign({
     { type: "tipeee",    avant: "Soutenir",    texte: "tipeee.com/silex62" }
   ]
 }, CFG.diffusion || {});
-$("#diffusion").innerHTML = (DIF.elements || []).map((e) =>
-  `<div class="d bz">${ICONES[e.type] || ""}${e.avant ? `<small>${esc(e.avant)}</small>` : ""}<span>${esc(e.texte)}</span></div>`).join("");
+$("#diffusion").innerHTML = `<div class="fen"><div class="pile">${(DIF.elements || []).map((e) =>
+  `<div class="d">${ICONES[e.type] || ""}${e.avant ? `<small>${esc(e.avant)}</small>` : ""}<span>${esc(e.texte)}</span></div>`).join("")}</div></div><div class="trait"></div>`;
+
+// Où en est le cycle, t ms après son départ (négatif = pas encore commencé)
+const DIF_TRAIT = 450, DIF_SORT = 550, DIF_RENTRE = 450, DIF_REMONTE = 450;
+let difT0 = null;
+function phaseDiffusion(t, n) {
+  const rot = Math.max(2, DIF.rotationSec) * 1000;
+  const affiche = n * rot;
+  const cycle = DIF_TRAIT + DIF_SORT + affiche + DIF_RENTRE + DIF_REMONTE;
+  if (t < 0) return { trait: false, ouvert: false, i: 0 };
+  t %= cycle + Math.max(0, DIF.pauseSec) * 1000;
+  const i = Math.min(n - 1, Math.max(0, Math.floor((t - DIF_TRAIT) / rot)));
+  if (t < DIF_TRAIT) return { trait: true, ouvert: false, i: 0 };
+  if (t < DIF_TRAIT + DIF_SORT + affiche) return { trait: true, ouvert: true, i };
+  if (t < DIF_TRAIT + DIF_SORT + affiche + DIF_RENTRE) return { trait: true, ouvert: false, i: n - 1 };
+  return { trait: false, ouvert: false, i: n - 1 };
+}
 
 const COM = Object.assign({
   titre: "Au micro", prenom: "Matthys", instagram: "@matthys62245",
