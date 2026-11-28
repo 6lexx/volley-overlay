@@ -33,9 +33,22 @@ window.COMMENTAIRE_CONFIG = {
     instagram: "@matthys62245",
     reseaux: [                         // défilent à droite du prénom
       { type: "twitch",  texte: "silex62", legende: "En direct sur Twitch" },
-      { type: "youtube", texte: "@6silex", legende: "Replays sur YouTube" }
+      { type: "youtube", texte: "@6silex", legende: "Replays sur YouTube" },
+      { type: "instagram", texte: "@silex62_twitch", legende: "Les prochains matchs" },
+      { type: "tipeee",  texte: "tipeee.com/silex62", legende: "Soutenir les directs" }
     ],
     rotationSec: 8
+  },
+
+  // Mention discrète en haut à droite pendant le match, un élément à la fois
+  diffusion: {
+    rotationSec: 10,
+    elements: [                        // avant = petit texte gris, texte = en blanc
+      { type: "twitch",    avant: "Diffusé par", texte: "silex62" },
+      { type: "youtube",   avant: "Replays",     texte: "@6silex" },
+      { type: "instagram", avant: "Insta",       texte: "@silex62_twitch" },
+      { type: "tipeee",    avant: "Soutenir",    texte: "tipeee.com/silex62" }
+    ]
   },
 
   affichage: {
