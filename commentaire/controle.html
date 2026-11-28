@@ -152,6 +152,7 @@
         <button class="btn" type="button" data-hab="victoire" id="hVict">Victoire<small>fin du match</small></button>
         <button class="btn" type="button" id="serieAuto" aria-pressed="true">Bandeau série<small id="serieAutos">auto à 5 points</small></button>
         <button class="btn" type="button" id="comBtn" aria-pressed="false">Commentateur<small id="comBtns">entre les sets</small></button>
+        <button class="btn" type="button" data-hab="general" id="hGen">Général<small>sans score · QR</small></button>
         <button class="btn retirer" type="button" data-hab="">Tout retirer<small>score seul</small></button>
       </div>
     </div>
@@ -307,7 +308,7 @@ function marquer(c) {
   const e = etatDe(points);
   const u = { "live/points": points, "live/dernierPoint": api.ts() };
   const h = live.habillage;
-  if (h && ["affiche", "joueurs", "recap", "honneur"].includes(h.type)) u["live/habillage"] = null;
+  if (h && ["affiche", "joueurs", "recap", "honneur", "general"].includes(h.type)) u["live/habillage"] = null;
   if (live.tempsMort) u["live/tempsMort"] = null;
   if (live.commentateur) u["live/commentateur"] = null;   // le jeu reprend : on retire le bandeau
   if (e.fini) {
