@@ -416,7 +416,7 @@ function htmlAffiche(m) {
     ${infos.length ? `<div class="infos"><div>${infos.map((x) => `<span>${esc(x)}</span>`).join("<i></i>")}</div></div>` : ""}`;
 }
 
-const ORDRE_POSTES = ["Passeur", "Pointu", "Réceptionneur-attaquant", "Central", "Polyvalent", "Libéro", ""];
+const ORDRE_POSTES = ["Passeur", "Pointu", "Pointu / R4", "Réceptionneur-attaquant", "Central", "Polyvalent", "Libéro", ""];
 const sansAccent = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/gi, "").toLowerCase();
 
 function htmlEffectif(eq) {
@@ -462,15 +462,12 @@ function ajusterNoms() {
 function htmlHonneur(eq) {
   const c = eq.club || {};
   const logo = `<div class="logo" style="color:${esc(eq.couleur)}">${eq.logo ? `<img src="${esc(eq.logo)}" alt="">` : esc(eq.court)}</div>`;
-  const lignes = [
-    c.creneaux ? `<div class="ligne"><b>Entraînements</b>${esc(c.creneaux)}</div>` : "",
-    c.recrutement ? `<div class="ligne"><b>Recrutement</b>${esc(c.recrutement)}</div>` : "",
-    (c.instagram || c.site) ? `<div class="reseaux">${esc([c.instagram, c.site].filter(Boolean).join("   ·   "))}</div>` : ""
-  ].join("");
+  const site = (c.site || "").replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
+  const reseaux = [c.instagram, site].filter(Boolean).join("   ·   ");
   return `<div class="tete braise bz-d">CLUB À L'HONNEUR</div>
     <div class="corps">
       <div class="club bz-d" style="background:${esc(eq.couleur)};color:${esc(eq.texte)}">${logo}<div class="nom">${esc(eq.nom)}</div></div>
-      <div class="infos bz">${c.presentation ? `<div class="pres">${esc(c.presentation)}</div>` : ""}${lignes || (!c.presentation ? `<div class="pres">${esc(eq.sousTitre)}</div>` : "")}</div>
+      <div class="infos bz">${eq.sousTitre ? `<div class="pres">${esc(eq.sousTitre)}</div>` : ""}${reseaux ? `<div class="reseaux">${esc(reseaux)}</div>` : ""}</div>
     </div>`;
 }
 
