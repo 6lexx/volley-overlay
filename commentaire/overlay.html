@@ -120,6 +120,25 @@
   #victoire .sc .l { font-size: 110px; color: #8F867A; }
   #victoire .detail { align-self: flex-start; margin-top: 4px; background: rgba(22,19,15,.9); font-family: var(--cond); font-weight: 600; font-size: 26px; padding: 6px 36px 6px 22px; --biais: 12px; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
 
+  /* ---------- Général : sans score (bas gauche) — club suivi, QR code, heure ---------- */
+  #general { position: absolute; left: 48px; bottom: 64px; display: flex; flex-direction: column; filter: drop-shadow(0 8px 22px rgba(0,0,0,.45)); }
+  #general .tete { align-self: flex-start; font-family: var(--cond); font-weight: 800; font-size: 26px; letter-spacing: 3px; padding: 6px 36px 6px 20px; --biais: 14px; }
+  #general .corps { display: flex; height: 190px; }
+  #general .club { flex: 0 0 auto; display: flex; align-items: center; gap: 22px; padding: 0 56px 0 24px; --biais: 26px; }
+  #general .logo { width: 120px; height: 120px; flex: 0 0 auto; border-radius: 50%; background: var(--texte); display: flex; align-items: center; justify-content: center; overflow: hidden; font-family: var(--cond); font-weight: 800; font-size: 40px; }
+  #general .logo img { width: 80%; height: 80%; object-fit: contain; }
+  #general .nom { font-family: var(--cond); font-weight: 800; font-size: 60px; line-height: 1.05; text-transform: uppercase; max-width: 440px; }
+  #general .lien { margin-left: -20px; display: flex; align-items: center; gap: 26px; padding: 0 64px 0 48px; background: var(--nuit); --biais: 26px; }
+  #general .qr { width: 150px; height: 150px; flex: 0 0 auto; padding: 8px; border-radius: 6px; background: #FFFFFF; }
+  #general .qr svg { display: block; width: 100%; height: 100%; }
+  #general .lien .t { display: flex; flex-direction: column; gap: 6px; }
+  #general .lien .l { font-family: var(--cond); font-weight: 700; font-size: 22px; letter-spacing: 2px; text-transform: uppercase; color: var(--doux); }
+  #general .lien .h { font-family: var(--cond); font-weight: 800; font-size: 40px; line-height: 1.05; white-space: nowrap; }
+  #general .lien .s { font-family: var(--cond); font-weight: 700; font-size: 28px; color: var(--doux); white-space: nowrap; }
+  #general .heure { margin-left: -20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 0 56px 0 52px; background: var(--encre); --biais: 26px; }
+  #general .heure .h { font-family: var(--cond); font-weight: 800; font-size: 88px; line-height: 1; font-variant-numeric: tabular-nums; }
+  #general .heure .l { font-family: var(--cond); font-weight: 700; font-size: 24px; letter-spacing: 2px; text-transform: uppercase; color: var(--braise); white-space: nowrap; }
+
   /* ---------- Diffusé par (haut droite, discret, en rotation) ---------- */
   /* Cycle : le trait descend du haut de l'écran → le panneau sort du trait → rotation des réseaux
      → le panneau rentre dans le trait → le trait remonte → pause (diffusion.pauseSec) */
@@ -190,6 +209,7 @@
   <div id="serie" class="bandeau" hidden><div class="a braise bz-d">Série</div><div class="b bz" id="serieTxt"></div></div>
   </div>
   <div id="honneur" class="bloc gauche cache"></div>
+  <div id="general" class="bloc gauche cache"></div>
 
   <div id="effectif" class="bloc cache" aria-hidden="true"></div>
   <div id="recap" class="bloc bas cache"></div>
@@ -199,6 +219,7 @@
 </div>
 
 <script src="config.js"></script>
+<script src="shared/qrcode.js"></script>
 <script type="module">
 import { CFG, $, $$, param, esc, monterScene, surSignalRecharge } from "./shared/outils.js";
 import { connecter } from "./shared/firebase.js";
@@ -214,7 +235,7 @@ api.ecouter("live", (v) => { live = v || {}; surSignalRecharge(live.recharger); 
 
 const montrer = (el, oui) => el.classList.toggle("cache", !oui);
 const couleurs = (el, eq) => { el.style.background = eq.couleur; el.style.color = eq.texte; };
-let cleAffiche = "", cleRecap = "", cleVictoire = "", cleEffectif = "", cleHonneur = "";
+let cleAffiche = "", cleRecap = "", cleVictoire = "", cleEffectif = "", cleHonneur = "", cleGeneral = "";
 
 function rendre() {
   const m = live.match;
@@ -260,7 +281,7 @@ function rendre() {
   $("#lB").classList.toggle("mene", etat.fini ? etat.gagnant === "B" : ptsB >= ptsA);
   const histo = etat.sets.map((s, i) => `<div class="${i ? "bz" : "bz-d"}">S${i + 1} · ${s.A}-${s.B}</div>`).join("");
   if ($("#histo").innerHTML !== histo) $("#histo").innerHTML = histo;
-  montrer($("#score"), visible && hType !== "affiche" && !effVisible);
+  montrer($("#score"), visible && hType !== "affiche" && hType !== "general" && !effVisible);
 
   // --- Diffusé par / réseaux : avec le score, en rotation ---
   const ds = $$("#diffusion .d");
@@ -275,7 +296,7 @@ function rendre() {
   montrer($("#diffusion"), difOk);
 
   // --- Changement de côté au tie-break ---
-  const plein = hType === "affiche" || effVisible;       // écran assombri : pas de bandeaux
+  const plein = hType === "affiche" || hType === "general" || effVisible;   // pas de score : pas de bandeaux
   const depuisPoint = now - (live.dernierPoint || 0);
   const coteActif = etat.dernierChangeCote && depuisPoint < CFG.affichage.coteSec * 1000;
   $("#cote").hidden = !(visible && coteActif && !plein);
@@ -299,6 +320,21 @@ function rendre() {
     if ($("#serieTxt").innerHTML !== txt) $("#serieTxt").innerHTML = txt;
   }
   $("#serie").hidden = !(visible && serieActive && !plein && !tmActif);
+
+  // --- Général : sans score (club suivi, QR code, heure) ---
+  if (hType === "general") {
+    const eqG = m[m.suivi || "A"];
+    const cle = JSON.stringify([eqG.nom, eqG.logo, eqG.couleur, eqG.club]);
+    if (cle !== cleGeneral) { cleGeneral = cle; $("#general").innerHTML = htmlGeneral(eqG); }
+    const d = new Date(now);
+    const hh = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+    if ($("#gH").textContent !== hh) $("#gH").textContent = hh;
+    const commence = etat.fini || etat.sets.length > 0 || etat.courant.A > 0 || etat.courant.B > 0;
+    const lib = !commence && m.heure ? `Match à ${heureCourte(m.heure)}` : "";
+    if ($("#gL").textContent !== lib) $("#gL").textContent = lib;
+    $("#gL").hidden = !lib;
+  }
+  montrer($("#general"), visible && hType === "general");
 
   // --- Club à l'honneur ---
   if (hType === "honneur") {
@@ -335,7 +371,7 @@ function rendre() {
   if (comOn) {
     // Monte au-dessus du récap, de la victoire ou du club à l'honneur s'ils sont affichés en bas
     let haut = 0;
-    for (const s of ["#recap", "#victoire", "#honneur"]) {
+    for (const s of ["#recap", "#victoire", "#honneur", "#general"]) {
       const el = $(s);
       if (!el.classList.contains("cache")) haut = Math.max(haut, el.offsetHeight);
     }
@@ -431,6 +467,36 @@ function htmlHonneur(eq) {
     <div class="corps">
       <div class="club bz-d" style="background:${esc(eq.couleur)};color:${esc(eq.texte)}">${logo}<div class="nom">${esc(eq.nom)}</div></div>
       <div class="infos bz">${c.presentation ? `<div class="pres">${esc(c.presentation)}</div>` : ""}${lignes || (!c.presentation ? `<div class="pres">${esc(eq.sousTitre)}</div>` : "")}</div>
+    </div>`;
+}
+
+// Lien du club pour le QR code : le site s'il y en a un, sinon l'Instagram
+function lienClub(c) {
+  const site = (c.site || "").trim();
+  if (site) return /^https?:\/\//i.test(site) ? site : "https://" + site.replace(/^\/+/, "");
+  const insta = (c.instagram || "").replace(/^@/, "").trim();
+  return insta ? `https://www.instagram.com/${insta}/` : "";
+}
+function qrSvg(texte) {
+  if (!texte || typeof qrcode !== "function") return "";
+  const q = qrcode(0, "M"); q.addData(texte); q.make();
+  const n = q.getModuleCount(); let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges"><path d="${d}" fill="#16130F"/></svg>`;
+}
+function htmlGeneral(eq) {
+  const c = eq.club || {};
+  const logo = `<div class="logo" style="color:${esc(eq.couleur)}">${eq.logo ? `<img src="${esc(eq.logo)}" alt="">` : esc(eq.court)}</div>`;
+  const qr = qrSvg(lienClub(c));
+  const principal = c.instagram || c.site;
+  const second = c.instagram && c.site ? c.site : "";
+  const lien = principal ? `<div class="lien bz">${qr ? `<div class="qr">${qr}</div>` : ""}<div class="t">
+      <div class="l">Suivre le club</div><div class="h">${esc(principal)}</div>${second ? `<div class="s">${esc(second)}</div>` : ""}</div></div>` : "";
+  return `<div class="tete braise bz-d">EN DIRECT DU GYMNASE</div>
+    <div class="corps">
+      <div class="club bz-d" style="background:${esc(eq.couleur)};color:${esc(eq.texte)}">${logo}<div class="nom">${esc(eq.nom)}</div></div>
+      ${lien}
+      <div class="heure bz"><div class="h" id="gH"></div><div class="l" id="gL" hidden></div></div>
     </div>`;
 }
 
