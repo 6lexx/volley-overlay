@@ -265,7 +265,7 @@ function rendre() {
   $("#hJB").disabled = !m.B.joueurs?.length;
   $("#hVict").disabled = !e.fini;
   const suivi = m.suivi || "A";
-  $("#hHons").textContent = m[suivi].court + (m[suivi].club?.presentation ? "" : " · infos à remplir");
+  $("#hHons").textContent = m[suivi].court + (m[suivi].club?.instagram || m[suivi].club?.site ? "" : " · réseaux à remplir");
   // Temps morts : 2 par équipe et par set
   const numSet = e.fini ? null : e.courant.num;
   const tmSet = (live.tempsMorts || {})[numSet] || {};
