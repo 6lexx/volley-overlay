@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Connexion Twitch</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/style.css">
+<style>
+  body { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 24px; }
+  .carte { max-width: 520px; padding: 28px; border-radius: 14px; background: var(--panneau); border: 1px solid var(--ligne); display: flex; flex-direction: column; gap: 14px; }
+  h1 { margin: 0; font-family: var(--cond); font-size: 30px; letter-spacing: 1px; text-transform: uppercase; }
+  .erreur { color: #F08A7E; font-weight: 600; }
+</style>
+</head>
+<body>
+<!-- Page de retour après « Connecter Twitch » dans le contrôle.
+     Son adresse exacte doit être enregistrée sur dev.twitch.tv (OAuth Redirect URL). -->
+<div class="carte">
+  <h1>Connexion Twitch</h1>
+  <p id="msg">Vérification de l'autorisation…</p>
+  <a class="btn" id="retour" href="controle.html" hidden>Revenir au contrôle</a>
+</div>
+<script src="config.js"></script>
+<script type="module">
+import { finirConnexion } from "./shared/twitch.js";
+const msg = document.getElementById("msg");
+const hash = location.hash;
+history.replaceState(null, "", location.pathname);      // le jeton ne reste pas dans l'adresse
+try {
+  const retour = await finirConnexion(hash);
+  msg.textContent = "Twitch est connecté. Retour au contrôle…";
+  location.replace(retour);
+} catch (e) {
+  msg.className = "erreur";
+  msg.textContent = e.message;
+  const r = document.getElementById("retour");
+  try { r.href = JSON.parse(localStorage.getItem("commentaire-twitch-retour")) || "controle.html"; } catch {}
+  r.hidden = false;
+}
+</script>
+</body>
+</html>

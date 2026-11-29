@@ -60,7 +60,27 @@
 
   /* Panneau de droite */
   .droite { display: flex; flex-direction: column; min-height: 0; border-radius: 12px; background: var(--panneau); border: 1px solid var(--ligne); overflow: hidden; }
-  .onglets { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--ligne); }
+  .onglets { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--ligne); }
+  /* Prédictions Twitch */
+  .barre-prono { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 8px 12px; border-radius: 10px; background: #2A1F3D; border: 1px solid #6B4FA8; }
+  .barre-prono[hidden] { display: none; }
+  .barre-prono .pr-txt { flex: 1 1 200px; font-weight: 700; color: #E4D8FF; }
+  #pProno { display: flex; flex-direction: column; gap: 12px; }
+  .pr-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--doux); font-size: 14px; }
+  .pr-t { margin: 0; font-family: var(--cond); font-size: 24px; letter-spacing: .5px; }
+  .pr-etat { margin: 0; color: var(--doux); font-weight: 700; }
+  .pr-etat.on { color: #B794FF; }
+  .pr-issue { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 8px; background: var(--panneau-2); border: 1px solid var(--ligne); }
+  .pr-issue.gagne { border-color: var(--braise); }
+  .pr-l { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .pr-l span { color: var(--doux); font-size: 14px; }
+  .pr-jauge { height: 8px; border-radius: 4px; background: #0F0D0B; overflow: hidden; }
+  .pr-jauge i { display: block; height: 100%; }
+  .pr-btns { display: flex; flex-direction: column; gap: 8px; }
+  .pr-btns .btn, #pProno > .btn { min-height: 52px; }
+  .pr-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pr-etapes { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+  #pProno code { color: var(--braise-clair); word-break: break-all; }
   .onglets button { min-height: 48px; border: 0; background: transparent; color: var(--doux); font-weight: 700; font-size: 15px; border-bottom: 3px solid transparent; }
   .onglets button[aria-selected="true"] { color: var(--texte); border-bottom-color: var(--braise); }
   .panneau { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px; }
@@ -136,6 +156,7 @@
   <div class="page" id="page" hidden>
     <div class="gauche">
       <div class="antiseche" id="antiseche" aria-live="polite"></div>
+      <div class="barre-prono" id="barreProno" hidden></div>
 
       <div class="score">
         <div class="col"><button class="gros" id="gA" type="button" data-point="A"><span class="nom"><img src="assets/ballon.png" alt="au service" id="sA"><span id="nomA"></span></span><span class="pts" id="ptsA">0</span><span class="bas">+1 point</span></button>
@@ -171,10 +192,12 @@
         <button type="button" role="tab" aria-selected="false" data-onglet="notes">Notes</button>
         <button type="button" role="tab" aria-selected="false" data-onglet="chat">Chat <span class="point" id="dotChat" style="display:inline-block;width:8px;height:8px;vertical-align:2px"></span></button>
         <button type="button" role="tab" aria-selected="false" data-onglet="apercu">Aperçu</button>
+        <button type="button" role="tab" aria-selected="false" data-onglet="prono">Prono</button>
       </div>
       <div class="panneau" id="pEffectifs" role="tabpanel"></div>
       <div class="panneau" id="pNotes" role="tabpanel" hidden></div>
       <div class="panneau fil" id="pChat" role="tabpanel" hidden aria-live="polite"><div class="aide" id="videChat">Connexion au chat…</div></div>
+      <div class="panneau" id="pProno" role="tabpanel" hidden></div>
       <div class="panneau" id="pApercu" role="tabpanel" hidden>
         <div class="apercu" id="cadreApercu"></div>
         <p class="aide">Ce que voit le stream, avec un faux fond à la place de la caméra.</p>
@@ -192,6 +215,7 @@ import { connecter, DEMO } from "./shared/firebase.js";
 import { calculer, enjeu, autre, compterAces } from "./shared/moteur.js";
 import { NOMS_REPLAY, triNum, numsCompo, basculerCompo, vueEquipe } from "./shared/donnees.js";
 import { lireChat, couleurLisible } from "./shared/chat.js";
+import { initProno, rendre as rendreProno } from "./shared/prono.js";
 
 const fatal = (msg) => { $("#app").hidden = true; const f = $("#fatal"); f.hidden = false; f.innerHTML = msg; };
 if (DEMO) $("#demo").hidden = false;
@@ -211,7 +235,9 @@ garderEcranAllume();
 let live = {}, prive = {};
 const envoyer = (u) => api.maj(u).catch((e) => toast("Erreur : " + (e.code || e.message), true));
 
-api.ecouter("live", (v) => { live = v || {}; rendre(); }, (e) => fatal("Lecture refusée (" + esc(e.code) + ")."));
+api.ecouter("live", (v) => { live = v || {}; rendre(); rendreProno(); }, (e) => fatal("Lecture refusée (" + esc(e.code) + ")."));
+// Prédictions Twitch (onglet Prono + barre sous l'antisèche)
+initProno(() => live.match ? { m: live.match, e: etatDe(), points: live.points || "", cleMatch: live.matchId || "" } : null);
 api.ecouter("prive", (v) => { prive = v || {}; rendreInfos(); });
 
 const etatDe = (pts = live.points || "", corr = live.corrections || {}) => calculer(live.match.format, pts, corr);
@@ -481,7 +507,7 @@ let urlApercu = "";
 $$("[data-onglet]").forEach((b) => b.addEventListener("click", () => {
   const o = b.dataset.onglet;
   $$("[data-onglet]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
-  for (const [k, id] of [["effectifs", "#pEffectifs"], ["notes", "#pNotes"], ["chat", "#pChat"], ["apercu", "#pApercu"]]) $(id).hidden = k !== o;
+  for (const [k, id] of [["effectifs", "#pEffectifs"], ["notes", "#pNotes"], ["chat", "#pChat"], ["apercu", "#pApercu"], ["prono", "#pProno"]]) $(id).hidden = k !== o;
   // L'aperçu ne tourne que quand son onglet est ouvert (batterie, data)
   const cadre = $("#cadreApercu");
   if (o === "apercu") {

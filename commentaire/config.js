@@ -9,6 +9,16 @@ window.COMMENTAIRE_CONFIG = {
 
   twitch: "silex62",
 
+  // Prédictions Twitch lancées depuis le contrôle (onglet « Prono »).
+  // clientId : celui de ton application sur dev.twitch.tv (il est public, ce n'est pas un secret).
+  // Adresse de redirection à enregistrer là-bas :
+  //   https://6lexx.github.io/volley-overlay/commentaire/twitch.html
+  predictions: {
+    clientId: "",
+    dureeMin: 20,                      // durée des votes proposée (l'échauffement), 30 min maximum
+    titre: ""                          // vide = « Qui gagne : RMV ou TAC ? »
+  },
+
   // Même projet Firebase que l'overlay RMV et le tournoi
   firebase: {
     apiKey:      "AIzaSyDIcfrcXxCxHwl9GA0v6jr7avvJTEn5gqM",

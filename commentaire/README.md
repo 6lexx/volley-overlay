@@ -72,18 +72,26 @@ Vérification : ouvre la Préparation avec la clé, le point en haut à droite p
 
 ## 3. Avant le match : les fiches
 
+La Préparation a trois onglets en haut (ils restent visibles quand tu descends) :
+**Composer une équipe** (import du formulaire, équipe à la main, fiche en cours d'édition),
+**Matchs** (créer un match, puis la liste rangée en *En direct* / *À venir* / *Joués*, avec
+recherche) et **Équipes** (toutes les fiches rangées par club, avec recherche ; « + Match »
+prépare un match avec cette équipe, « Modifier » ouvre la fiche). L'onglet ouvert est gardé
+quand tu recharges la page.
+
 1. Dans le Google Sheet des réponses, sélectionne la **ligne d'en-tête** et les lignes à
    importer, copie, colle dans « Importer les réponses du formulaire », puis **Lire**.
    (Ou Fichier › Télécharger › CSV, puis « Choisir un fichier CSV ».)
 2. **Vérifier et enregistrer** sur chaque réponse. À contrôler dans la fiche :
    - **Nom affiché** (sur l'affiche, les cartes, la victoire) et **abréviation** (3-4 lettres, sur le score) ;
    - **Couleur** : devinée d'après le mot du formulaire, à corriger avec le sélecteur ;
-   - **Joueurs** : prénom / nom devinés d'après les majuscules, poste, C (capitaine), L (libéro) ;
+   - **Joueurs** : prénom / nom devinés d'après les majuscules, poste (dont « Pointu / R4 »),
+     C (capitaine, 2 au maximum), L (libéro) ;
    - **Flocages** : repris des anecdotes (« Jules n°14 N.FERRAILLE ») ; la case
      « Montrer les flocages » les affiche dans l'effectif à l'écran ;
    - **Logo** : chemin d'une image du dépôt (facultatif, sinon l'abréviation dans un rond).
-   - **Club à l'honneur** : présentation, entraînements, recrutement, Instagram, site. Rempli à la
-     main (le formulaire ne le demande pas) ; gardé quand tu réimportes la réponse.
+   - **Réseaux du club** : Instagram, site (affichés dans « Club à l'honneur », avec le nom de
+     l'équipe). Remplis à la main ; gardés quand tu réimportes la réponse.
 3. Une réponse déjà importée est reconnue (« déjà importée ») : la réimporter remplace la fiche.
 4. Adversaire sans formulaire : « + Équipe à la main » (nom, abréviation, couleur suffisent).
 
@@ -95,6 +103,9 @@ Vérification : ouvre la Préparation avec la clé, le point en haut à droite p
    « Tout le monde » remet toute l'équipe. Si le match est déjà en direct, l'overlay suit tout de suite.
 3. **Mettre en direct**. Une modification de fiche après coup ? « Mettre à jour l'overlay »
    (le score ne bouge pas).
+4. **Retirer du direct** (sur le match en direct) : plus aucun match en direct, l'overlay se vide
+   et le contrôle affiche « Aucun match en direct ». Si le match est commencé et pas fini, il faut
+   appuyer deux fois : le score en cours est perdu.
 
 Dans Streamlabs : une source navigateur `overlay.html`, **plein écran en 1920 × 1080**, par-dessus la caméra.
 
@@ -110,8 +121,13 @@ Dans Streamlabs : une source navigateur `overlay.html`, **plein écran en 1920 �
   résultat enregistré dans le match.
 - **Habillages** : Affiche (échauffement, caméra assombrie), Effectif (toute l'équipe d'un coup,
   triée par poste, caméra assombrie), Club à l'honneur (club suivi, en bas à gauche), Récap des
-  sets (reste affiché), Victoire, Tout retirer. Affiche, effectif, club à l'honneur et récap se
-  retirent tout seuls au point suivant.
+  sets (reste affiché), Victoire, Général, Tout retirer. Affiche, effectif, club à l'honneur,
+  récap et général se retirent tout seuls au point suivant.
+- **Général** (sans score) : à la place de la plaque, un petit bandeau avec la compétition et
+  le duel « Équipe A VS Équipe B » dans leurs couleurs. Avant le premier point, « Match à 14h00 »
+  s'affiche à côté de la compétition. Pour l'échauffement, les pauses, les interviews.
+- **Heure** : en bas à gauche, en permanence, sauf quand un panneau la recouvre (club à
+  l'honneur, commentateur, récap, victoire) ou pendant l'affiche et l'effectif.
 - **Temps mort** (un bouton par équipe) : bandeau sous le score avec un compte à rebours de 30 s,
   retiré au point suivant. 2 par équipe et par set ; appuyer sur le temps mort en cours l'annule.
   L'antisèche rappelle que c'est le bon moment pour le club à l'honneur.
@@ -128,6 +144,19 @@ Dans Streamlabs : une source navigateur `overlay.html`, **plein écran en 1920 �
 
 - Le résultat part tout seul sur la page publique `resultats.html` (scores, sets, date, salle).
   Annuler le dernier point l'en retire. Supprimer le match dans la Préparation aussi.
+- **ACE** (sous chaque gros bouton) : marque le point **et** le compte comme ace. Bandeau
+  « ACE ! · 3e ace du match » quelques secondes sur l'overlay (`config.js` › `affichage.aceSec`),
+  total dans l'antisèche et sur le bouton. Annuler le point retire l'ace.
+- **Balle de set / de match** (automatique) : onglet « Balle de set RMV » sur la plaque ;
+  à la balle de match, bandeau plus gros avec le nombre de balles (« RMV 3 balles »).
+- **Prédictions Twitch** (onglet **Prono** du contrôle) : réglage une seule fois — application sur
+  dev.twitch.tv (Website Integration, client Public), OAuth Redirect URL
+  `https://6lexx.github.io/volley-overlay/commentaire/twitch.html`, Client ID dans `config.js` ›
+  `predictions.clientId`. Puis « Connecter Twitch » sur la tablette (environ 60 jours ; le jeton
+  reste sur l'appareil, jamais dans Firebase). Pendant l'échauffement, une barre violette propose
+  « Lancer » (question et durée par défaut) ; à la fin du match, elle propose « Valider : X gagne »
+  (double appui). L'onglet permet aussi de modifier la question, fermer les votes, valider l'autre
+  équipe ou annuler (points rendus). Une seule prédiction à la fois sur la chaîne.
 - **Lien du replay** : dans la Préparation, sous le match, colle le lien YouTube, puis **OK**.
   Il apparaît sur la page des résultats. Si une équipe a refusé le replay dans le formulaire,
   le champ est remplacé par un rappel. Si elle a choisi « non répertorié », mets la vidéo en
