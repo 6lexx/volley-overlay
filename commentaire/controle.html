@@ -37,6 +37,12 @@
   .gros .bas { font-size: 19px; font-weight: 600; opacity: .9; }
   .gros:disabled { opacity: .5; }
   .milieu { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+  .col { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
+  .col .gros { flex: 1 1 auto; }
+  .ace { flex: 0 0 auto; min-height: 64px; border-radius: 12px; background: var(--panneau-2); border: 2px solid var(--eq, var(--ligne-2)); color: var(--texte);
+    font-family: var(--cond); font-weight: 800; font-size: 28px; letter-spacing: 2px; touch-action: manipulation; display: flex; align-items: center; justify-content: center; gap: 12px; }
+  .ace:active { transform: scale(.985); }
+  .ace small { font-family: var(--corps); font-size: 15px; font-weight: 600; letter-spacing: 0; color: var(--doux); }
   .sets { border-radius: 12px; background: var(--panneau); border: 1px solid var(--ligne); padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
   .sets .t { font-size: 12px; letter-spacing: 1px; color: var(--doux); font-weight: 600; }
   .sets .gagnes { font-family: var(--cond); font-weight: 800; font-size: 40px; line-height: 1; }
@@ -132,13 +138,15 @@
       <div class="antiseche" id="antiseche" aria-live="polite"></div>
 
       <div class="score">
-        <button class="gros" id="gA" type="button" data-point="A"><span class="nom"><img src="assets/ballon.png" alt="au service" id="sA"><span id="nomA"></span></span><span class="pts" id="ptsA">0</span><span class="bas">+1 point</span></button>
+        <div class="col"><button class="gros" id="gA" type="button" data-point="A"><span class="nom"><img src="assets/ballon.png" alt="au service" id="sA"><span id="nomA"></span></span><span class="pts" id="ptsA">0</span><span class="bas">+1 point</span></button>
+        <button class="ace" id="aceA" type="button" data-ace="A">ACE <small id="aceNA">+1 point</small></button></div>
         <div class="milieu">
           <div class="sets"><span class="t">SETS</span><span class="gagnes" id="gagnes">0 – 0</span><div id="listeSets"></div></div>
           <button id="annuler" type="button">ANNULER</button>
           <button class="btn" id="service" type="button">Changer le service</button>
         </div>
-        <button class="gros" id="gB" type="button" data-point="B"><span class="nom"><img src="assets/ballon.png" alt="au service" id="sB"><span id="nomB"></span></span><span class="pts" id="ptsB">0</span><span class="bas">+1 point</span></button>
+        <div class="col"><button class="gros" id="gB" type="button" data-point="B"><span class="nom"><img src="assets/ballon.png" alt="au service" id="sB"><span id="nomB"></span></span><span class="pts" id="ptsB">0</span><span class="bas">+1 point</span></button>
+        <button class="ace" id="aceB" type="button" data-ace="B">ACE <small id="aceNB">+1 point</small></button></div>
       </div>
 
       <div class="habillages" id="habillages">
@@ -181,7 +189,7 @@
 <script type="module">
 import { CFG, $, $$, param, esc, lien, toast, doubleAppui, rechargerFrais, garderEcranAllume } from "./shared/outils.js";
 import { connecter, DEMO } from "./shared/firebase.js";
-import { calculer, enjeu, autre } from "./shared/moteur.js";
+import { calculer, enjeu, autre, compterAces } from "./shared/moteur.js";
 import { NOMS_REPLAY, triNum, numsCompo, basculerCompo, vueEquipe } from "./shared/donnees.js";
 import { lireChat, couleurLisible } from "./shared/chat.js";
 
@@ -229,6 +237,11 @@ function rendre() {
     $("#pts" + c).textContent = e.fini ? (e.sets.at(-1)?.[c] ?? 0) : e.courant[c];
     $("#s" + c).style.visibility = e.service === c ? "visible" : "hidden";
     b.disabled = e.fini;
+    const a = $("#ace" + c), nA = compterAces(live.points || "", live.aces)[c];
+    a.style.setProperty("--eq", eq.couleur);
+    a.setAttribute("aria-label", `Ace pour ${eq.nom} (+1 point)`);
+    $("#aceN" + c).textContent = `${eq.court} · ${nA}`;
+    a.disabled = e.fini;
   }
   $("#gagnes").textContent = `${e.gagnes.A} – ${e.gagnes.B}`;
   $("#listeSets").innerHTML = e.sets.map((s) => `<div class="l">${s.A}-${s.B}</div>`).join("");
@@ -240,7 +253,7 @@ function rendre() {
   const enj = enjeu(m.format, e);
   if (e.fini) infos.push(`<span class="info chaud">Victoire ${esc(m[e.gagnant].nom)} ${e.gagnes[e.gagnant]}-${e.gagnes[autre(e.gagnant)]}</span>`);
   else {
-    if (enj) infos.push(`<span class="info chaud">Balle de ${enj.type} ${esc(m[enj.eq].court)}</span>`);
+    if (enj) infos.push(`<span class="info chaud">Balle de ${enj.type} ${esc(m[enj.eq].court)}${enj.n > 1 ? ` (${enj.n} balles)` : ""}</span>`);
     if (e.serie.n >= 3) infos.push(`<span class="info${e.serie.n >= 5 ? " chaud" : ""}">Série : ${esc(m[e.serie.eq].court)} ${e.serie.n} points d'affilée</span>`);
     if (e.courant.tieBreak) infos.push(`<span class="info">Tie-break en ${e.courant.cible} · changement de côté à ${Math.ceil(e.courant.cible / 2)}</span>`);
   }
@@ -251,6 +264,8 @@ function rendre() {
     if (tmc && tmc.n === (live.points || "").length && api.maintenant() - (tmc.ts || 0) < CFG.affichage.tempsMortSec * 1000)
       infos.push(`<span class="info chaud">Temps mort : bon moment pour le club à l'honneur</span>`);
   }
+  const nAces = compterAces(live.points || "", live.aces);
+  if (nAces.A || nAces.B) infos.push(`<span class="info">Aces : ${esc(m.A.court)} ${nAces.A} · ${esc(m.B.court)} ${nAces.B}</span>`);
   if (e.ecartMax.n >= 4) infos.push(`<span class="info">Plus gros écart : +${e.ecartMax.n} ${esc(m[e.ecartMax.eq].court)} (set ${e.ecartMax.set})</span>`);
   if (!(live.points || "").length) infos.push(`<span class="info">Le ballon indique qui sert : « Changer le service » avant le 1er point</span>`);
   $("#antiseche").innerHTML = `<span class="etiquette">Antisèche</span>` + (infos.join("") || `<span class="aide">Rien de spécial pour l'instant.</span>`);
@@ -292,21 +307,25 @@ setInterval(() => { if (live.habillage?.duree || live.tempsMort) rendre(); }, 10
 
 // ================= Points =================
 let dernierAppui = { A: -Infinity, B: -Infinity };
-$$("[data-point]").forEach((b) => b.addEventListener("click", () => {
-  const c = b.dataset.point;
+$$("[data-point], [data-ace]").forEach((b) => b.addEventListener("click", () => {
+  const c = b.dataset.point || b.dataset.ace;
   const t = performance.now();
-  if (t - dernierAppui[c] < 400) return;          // anti double appui accidentel
+  if (t - dernierAppui[c] < 400) return;          // anti double appui accidentel (partagé point / ace)
   dernierAppui[c] = t;
-  marquer(c);
+  marquer(c, !!b.dataset.ace);
 }));
 
-function marquer(c) {
+// ace = true : le point est un ace (compté, bandeau « ACE » sur l'overlay)
+function marquer(c, ace = false) {
   if (!live.match) return;
   const avant = etatDe();
   if (avant.fini) { toast("Le match est terminé. Annuler pour corriger."); return; }
   const points = (live.points || "") + c;
   const e = etatDe(points);
   const u = { "live/points": points, "live/dernierPoint": api.ts() };
+  u[`live/aces/${points.length}`] = ace ? c : null;     // efface aussi un ace resté d'un point annulé
+  live.aces = { ...(live.aces || {}) };
+  if (ace) live.aces[points.length] = c; else delete live.aces[points.length];
   const h = live.habillage;
   if (h && ["affiche", "joueurs", "recap", "honneur", "general"].includes(h.type)) u["live/habillage"] = null;
   if (live.tempsMort) u["live/tempsMort"] = null;
@@ -338,6 +357,8 @@ $("#annuler").addEventListener("click", () => {
   const corr = { ...(live.corrections || {}) };
   for (const k of Object.keys(corr)) if (Number(k) > points.length) delete corr[k];
   const u = { "live/points": points, "live/corrections": Object.keys(corr).length ? corr : null, "live/termine": false };
+  u[`live/aces/${p.length}`] = null;
+  if (live.aces) { live.aces = { ...live.aces }; delete live.aces[p.length]; }
   const h = live.habillage;
   if (h && (h.auto || h.type === "victoire")) u["live/habillage"] = null;
   if (live.termine) { u[`prive/matchs/${live.matchId}/resultat`] = null; u[`resultats/${live.matchId}`] = null; }
