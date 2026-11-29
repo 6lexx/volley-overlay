@@ -62,6 +62,12 @@
   .bandeau .a { font-family: var(--cond); font-weight: 800; font-size: 30px; letter-spacing: 2px; padding: 8px 34px 8px 20px; --biais: 14px; text-transform: uppercase; white-space: nowrap; }
   .bandeau .b { margin-left: -10px; background: var(--nuit); font-family: var(--cond); font-weight: 700; font-size: 30px; letter-spacing: 1px; padding: 8px 34px 8px 28px; --biais: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .bandeau .b em { font-style: normal; color: var(--braise); font-weight: 800; }
+  /* Balle de set : petit onglet dans la couleur de l'équipe ; balle de match : bandeau plus gros */
+  #score .ong.enjeu { margin-left: -10px; padding-left: 26px; font-weight: 800; }
+  #score .ong.enjeu[hidden] { display: none; }
+  #balleMatch .a { font-size: 38px; padding: 10px 40px 10px 22px; }
+  #balleMatch .b { font-size: 34px; padding: 10px 40px 10px 30px; display: flex; align-items: center; }
+  #balleMatch .b em { font-size: 40px; margin-right: 10px; }
   .braise { background: var(--braise); color: var(--encre); }
 
   /* ---------- Club à l'honneur (bas gauche) ---------- */
@@ -196,11 +202,13 @@
 
   <div id="zoneScore">
   <div id="score" class="bloc gauche cache">
-    <div class="onglets"><div class="ong compet bz-d" id="sCompet"></div><div class="ong set bz" id="sSet"></div></div>
+    <div class="onglets"><div class="ong compet bz-d" id="sCompet"></div><div class="ong set bz" id="sSet"></div><div class="ong enjeu bz" id="sEnjeu" hidden></div></div>
     <div class="ligne" id="lA"><div class="nom bz-d" id="nA"></div><div class="case sets bz" id="stA">0</div><div class="case pts bz" id="pA">0</div><div class="serv"><img id="bA" src="assets/ballon.png" alt=""></div></div>
     <div class="ligne" id="lB"><div class="nom bz-d" id="nB"></div><div class="case sets bz" id="stB">0</div><div class="case pts bz" id="pB">0</div><div class="serv"><img id="bB" src="assets/ballon.png" alt=""></div></div>
     <div class="histo" id="histo"></div>
   </div>
+  <div id="balleMatch" class="bandeau" hidden><div class="a bz-d" id="bmEq">Balle de match</div><div class="b bz" id="bmTxt"></div></div>
+  <div id="ace" class="bandeau" hidden><div class="a bz-d" id="aceEq">ACE !</div><div class="b bz" id="aceTxt"></div></div>
   <div id="cote" class="bandeau" hidden><div class="a braise bz-d">Changement de côté</div></div>
   <div id="tm" class="bandeau" hidden><div class="a bz-d" id="tmEq"></div><div class="b bz">TEMPS MORT <em id="tmSec"></em></div></div>
   <div id="serie" class="bandeau" hidden><div class="a braise bz-d">Série</div><div class="b bz" id="serieTxt"></div></div>
@@ -220,7 +228,7 @@
 <script type="module">
 import { CFG, $, $$, param, esc, monterScene, surSignalRecharge } from "./shared/outils.js";
 import { connecter } from "./shared/firebase.js";
-import { calculer } from "./shared/moteur.js";
+import { calculer, enjeu, compterAces } from "./shared/moteur.js";
 import { dateLongue, heureCourte } from "./shared/donnees.js";
 
 monterScene($("#scene"));
@@ -317,6 +325,35 @@ function rendre() {
     if ($("#serieTxt").innerHTML !== txt) $("#serieTxt").innerHTML = txt;
   }
   $("#serie").hidden = !(visible && serieActive && !plein && !tmActif);
+
+  // --- Balle de set : petit onglet sur la plaque · balle de match : bandeau, avec le nombre de balles ---
+  const enj = visible && !plein ? enjeu(m.format, etat) : null;
+  const peindre = (el, eq) => { const k = eq.couleur + eq.texte; if (el.dataset.c !== k) { el.dataset.c = k; el.style.background = eq.couleur; el.style.color = eq.texte; } };
+  if (enj && enj.type === "set") {
+    const eqE = m[enj.eq], txt = `Balle de set ${eqE.court}`;
+    if ($("#sEnjeu").textContent !== txt) $("#sEnjeu").textContent = txt;
+    peindre($("#sEnjeu"), eqE);
+  }
+  $("#sEnjeu").hidden = !(enj && enj.type === "set");
+  if (enj && enj.type === "match") {
+    const eqE = m[enj.eq];
+    peindre($("#bmEq"), eqE);
+    const txt = `<em>${esc(eqE.court)}</em>${enj.n > 1 ? `${enj.n} balles` : "1 balle"}`;
+    if ($("#bmTxt").innerHTML !== txt) $("#bmTxt").innerHTML = txt;
+  }
+  $("#balleMatch").hidden = !(enj && enj.type === "match");
+
+  // --- Ace : bandeau quelques secondes après un point marqué avec « ACE » ---
+  const pts = live.points || "";
+  const eqAce = pts.length && live.aces && live.aces[pts.length] === pts[pts.length - 1] ? pts[pts.length - 1] : null;
+  const aceActif = !!eqAce && depuisPoint < (CFG.affichage.aceSec ?? 6) * 1000;
+  if (aceActif) {
+    const nb = compterAces(pts, live.aces)[eqAce];
+    peindre($("#aceEq"), m[eqAce]);
+    const txt = `<em>${esc(m[eqAce].court)}</em> · ${nb}${nb === 1 ? "er" : "e"} ace du match`;
+    if ($("#aceTxt").innerHTML !== txt) $("#aceTxt").innerHTML = txt;
+  }
+  $("#ace").hidden = !(visible && aceActif && !plein);
 
   // --- Général : sans score, juste le duel (haut gauche) ---
   if (hType === "general") {
