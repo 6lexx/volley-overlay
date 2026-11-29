@@ -58,6 +58,7 @@ window.COMMENTAIRE_CONFIG = {
     coteSec:         12,   // rappel « changement de côté » au tie-break
     tempsMortSec:    30,   // durée d'un temps mort
     serieMin:         5,   // bandeau « série » à partir de N points d'affilée
-    serieSec:         8    // durée du bandeau série après chaque point
+    serieSec:         8,   // durée du bandeau série après chaque point
+    aceSec:           6    // durée du bandeau « ACE » après un ace
   }
 };
