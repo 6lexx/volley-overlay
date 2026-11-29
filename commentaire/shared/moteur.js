@@ -89,16 +89,29 @@ export function calculer(format, points = "", corrections = {}) {
   };
 }
 
-// Points de set / de match pour l'antisèche
+// Balle de set / de match : qui l'a, et combien de balles d'avance (n)
+// ex. 24-20 en 25 pts, écart 2 → 4 balles de set
 export function enjeu(format, etat) {
   if (etat.fini || !etat.courant) return null;
   const c = etat.courant;
   for (const e of ["A", "B"]) {
     if (c[e] + 1 >= c.cible && c[e] + 1 - c[autre(e)] >= format.ecart) {
-      return { eq: e, type: etat.gagnes[e] + 1 === format.setsGagnants ? "match" : "set" };
+      const n = Math.max(1, c[e] - c[autre(e)] - format.ecart + 2);
+      return { eq: e, n, type: etat.gagnes[e] + 1 === format.setsGagnants ? "match" : "set" };
     }
   }
   return null;
+}
+
+// Aces : live.aces = { "<n° du point>": "A" | "B" }. Un ace ne compte que si ce point
+// existe encore et a bien été gagné par cette équipe (un point annulé ne compte plus).
+export function compterAces(points = "", aces = {}) {
+  const n = { A: 0, B: 0 };
+  for (const [k, e] of Object.entries(aces || {})) {
+    const i = Number(k);
+    if (i >= 1 && i <= points.length && points[i - 1] === e && (e === "A" || e === "B")) n[e]++;
+  }
+  return n;
 }
 
 // Couleur de texte lisible (blanc ou noir) sur une couleur de fond
