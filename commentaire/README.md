@@ -134,8 +134,13 @@ Dans Streamlabs : une source navigateur `overlay.html`, **plein écran en 1920 �
 - **Général** (sans score de points) : à la place de la plaque, un petit bandeau avec la
   compétition et le duel « Équipe A VS Équipe B » dans leurs couleurs. Dès qu'un set est fini,
   le VS est remplacé par les sets gagnés (« 1 – 0 »). L'onglet indique où en est le match :
-  « Match à 14h00 », « Set 2 en cours », « Après le set 1 », « Terminé ». Pour l'échauffement,
-  les pauses, les interviews.
+  « Match à 14h00 », « Set 2 en cours », « Après le set 1 », « Terminé ».
+  **C'est l'affichage par défaut hors set** : avant le premier point, entre deux sets (20 s après
+  le dernier point, `config.js` › `affichage.generalApresSec`) et à la fin du match. La plaque de
+  score revient toute seule au premier point du set. Les autres bandeaux (commentateur, club à
+  l'honneur, récap, victoire) s'affichent avec lui sans ramener la plaque. Le bouton « Général »
+  sert à le forcer pendant un set (pause longue, interview) ; il se retire au point suivant.
+  Pour revenir à l'ancien comportement : `affichage.generalParDefaut: false`.
 - **Heure** : en bas à gauche, en permanence, sauf quand un panneau la recouvre (club à
   l'honneur, commentateur, récap, victoire) ou pendant l'affiche et l'effectif.
 - **Temps mort** (un bouton par équipe) : bandeau sous le score avec un compte à rebours de 30 s,

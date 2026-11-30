@@ -69,6 +69,8 @@ window.COMMENTAIRE_CONFIG = {
     tempsMortSec:    30,   // durée d'un temps mort
     serieMin:         5,   // bandeau « série » à partir de N points d'affilée
     serieSec:         8,   // durée du bandeau série après chaque point
-    aceSec:           6    // durée du bandeau « ACE » après un ace
+    aceSec:           6,   // durée du bandeau « ACE » après un ace
+    generalParDefaut: true, // hors set (avant le match, entre les sets, à la fin) : bandeau Général au lieu de la plaque
+    generalApresSec: 20    // entre deux sets : la plaque reste N s après le dernier point, puis le Général
   }
 };
