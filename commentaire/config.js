@@ -14,7 +14,7 @@ window.COMMENTAIRE_CONFIG = {
   // Adresse de redirection à enregistrer là-bas :
   //   https://6lexx.github.io/volley-overlay/commentaire/twitch.html
   predictions: {
-    clientId: "",
+    clientId: "bosc0h2egmamssg4oibnrllr6zhoez",
     dureeMin: 20,                      // durée des votes proposée (l'échauffement), 30 min maximum
     titre: ""                          // vide = « Qui gagne : RMV ou TAC ? »
   },
