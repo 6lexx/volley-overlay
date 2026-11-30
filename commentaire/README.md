@@ -79,6 +79,14 @@ recherche) et **Équipes** (toutes les fiches rangées par club, avec recherche 
 prépare un match avec cette équipe, « Modifier » ouvre la fiche). L'onglet ouvert est gardé
 quand tu recharges la page.
 
+Filtres **Genre** (Masculin, Féminin, Mixte) et **Niveau** (Départemental, Régional, Pré-national,
+National, Loisir…), communs aux Matchs et aux Équipes et gardés sur l'appareil : « Féminin » +
+« Régional » = la section Régional F. Ils sont devinés à partir des champs libres de la fiche
+(« Régionale », « R2 », « Nationale 3 », « SF », « Seniors M1 »…) ; un niveau non reconnu garde son
+texte, un niveau vide apparaît en « Niveau ? ». Les équipes sont rangées par section (ou par club).
+Sur un match passé, **Match terminé** le range en une ligne dans « Terminés » (score, date,
+section) ; **Modifier** le rouvre en carte complète (direct, replay, compo).
+
 1. Dans le Google Sheet des réponses, sélectionne la **ligne d'en-tête** et les lignes à
    importer, copie, colle dans « Importer les réponses du formulaire », puis **Lire**.
    (Ou Fichier › Télécharger › CSV, puis « Choisir un fichier CSV ».)

@@ -58,6 +58,19 @@
   .recherche input[type="search"] { flex: 1 1 260px; }
   .groupe { font-family: var(--cond); font-weight: 700; font-size: 16px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--braise); margin: 10px 0 2px; }
   .groupe:first-child { margin-top: 0; }
+  /* Filtres niveau / genre (partagés entre Matchs et Équipes) */
+  .filtres { display: flex; flex-direction: column; gap: 6px; }
+  .filtres .ligne { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .filtres .lib { font-size: 13px; font-weight: 700; color: var(--doux); min-width: 54px; }
+  .puce { min-height: 36px; padding: 4px 14px; border-radius: 18px; border: 1px solid var(--ligne-2); background: var(--panneau-2); color: var(--texte); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .puce[aria-pressed="true"] { background: var(--braise); border-color: var(--braise); color: #16130F; }
+  .puce .nb { font-weight: 500; opacity: .75; margin-left: 4px; }
+  .section-tag { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .5px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--ligne-2); color: var(--doux); margin-left: 6px; vertical-align: 1px; }
+  /* Match terminé : une ligne, un seul bouton */
+  .item.clos { padding: 8px 12px; gap: 10px; background: transparent; }
+  .item.clos .pastille { min-width: 52px; height: 30px; font-size: 16px; }
+  .item.clos .infos b { font-size: 15px; }
+  .item.clos .infos small { font-size: 13px; }
 
   details.detail > summary { cursor: pointer; font-weight: 700; padding: 6px 0; min-height: 44px; display: flex; align-items: center; }
 </style>
@@ -169,6 +182,9 @@
     <div class="titre-bloc"><h2 id="tEquipes" style="margin:0;font:inherit">Équipes</h2><span class="espace"></span>
       <button class="btn" id="versCompo" type="button">+ Nouvelle équipe</button></div>
     <div class="recherche"><input type="search" id="chEquipes" placeholder="Chercher un club, une équipe, un championnat…" aria-label="Chercher une équipe"></div>
+    <div class="filtres" data-filtres></div>
+    <div class="filtres"><div class="ligne"><span class="lib">Ranger</span>
+      <button class="puce" type="button" data-ranger="section">Par niveau</button><button class="puce" type="button" data-ranger="club">Par club</button></div></div>
     <div class="liste" id="equipes"></div>
   </section>
   </div>
@@ -196,6 +212,7 @@
     <div class="titre-bloc"><h2 id="tMatchs" style="margin:0;font:inherit">Matchs</h2><span class="espace"></span>
       <button class="btn danger" id="retirerDirect" type="button" hidden>Retirer du direct</button></div>
     <div class="recherche"><input type="search" id="chMatchs" placeholder="Chercher une équipe, une compétition, une salle…" aria-label="Chercher un match"></div>
+    <div class="filtres" data-filtres></div>
     <div class="liste" id="matchs"></div>
   </section>
   </div>
@@ -247,7 +264,7 @@ const envoyer = (u, ok) => api.maj(u).then(() => ok && toast(ok)).catch((e) => {
 api.ecouter("prive", (v) => {
   equipes = v?.equipes || {};
   matchs = v?.matchs || {};
-  rendreEquipes(); rendreMatchs(); rendreSelects(); rendreTrouves(); rendreNav();
+  rendreFiltres(); rendreEquipes(); rendreMatchs(); rendreSelects(); rendreTrouves(); rendreNav();
 }, (e) => fatal("Lecture refusée (" + esc(e.code) + "). As-tu ajouté les règles Firebase du dossier commentaire ?"));
 api.ecouter("live", (v) => { live = v || {}; rendreMatchs(); rendreNav(); });
 
@@ -412,25 +429,85 @@ doubleAppui($("#supprEquipe"), "Sûr ? Appuie encore", () => {
 $("#nouvelleEquipe").addEventListener("click", () => ouvrirEditeur(null, { joueurs: [] }, "Équipe saisie à la main."));
 $("#versCompo").addEventListener("click", () => vue("equipe"));
 
+// ================= Niveau et genre (sections) =================
+// Les champs sont libres : on range ce qui est reconnu, le reste garde son texte.
+const NIVEAUX = [
+  [/loisir|ufolep|fsgt|compet\w* ?lib|\bcl\b/, "Loisir", 0],
+  [/depart|\bd[fm]?\s?\d\b|\bdep\b/, "Départemental", 1],
+  [/pre.?nat|\bpn[fm]?\b/, "Pré-national", 3],
+  [/region|\br[fm]?\s?\d\b|\breg\b/, "Régional", 2],
+  [/nation|elite|\bn[fm]?\s?\d\b/, "National", 4]
+];
+function niveauDe(e) {
+  const t = sansAcc([e?.niveau, e?.championnat].filter(Boolean).join(" "));
+  for (const [re, nom, rang] of NIVEAUX) if (re.test(t)) return { nom, rang };
+  const brut = (e?.niveau || "").trim();
+  return brut ? { nom: brut.charAt(0).toUpperCase() + brut.slice(1), rang: 5 } : { nom: "Niveau ?", rang: 9 };
+}
+const GENRES = { M: "Masculin", F: "Féminin", X: "Mixte" };
+function genreDe(e) {
+  const t = sansAcc(e?.genre || "");
+  if (/mixte|\bmx\b/.test(t)) return "X";
+  if (/fem|fille|dame|\bf\b/.test(t)) return "F";
+  if (/masc|homme|garcon|\bm\b|\bg\b/.test(t)) return "M";
+  const n = sansAcc([e?.equipe, e?.categorie].filter(Boolean).join(" "));   // ex. « Seniors M1 », « SF2 »
+  if (/mixte|\bmx\d?\b/.test(n)) return "X";
+  if (/\b(s|seniors? )?f\d?\b|fem/.test(n)) return "F";
+  if (/\b(s|seniors? )?m\d?\b|masc/.test(n)) return "M";
+  return "";
+}
+function sectionDe(e) {
+  const n = niveauDe(e), g = genreDe(e);
+  return { cle: `${n.rang}|${n.nom}|${g}`, nom: n.nom + (g ? " " + (g === "X" ? "Mixte" : g) : ""), niveau: n.nom, rang: n.rang, genre: g };
+}
+const ORDRE_G = { M: 0, F: 1, X: 2, "": 3 };
+const triSection = (a, b) => a.rang - b.rang || a.niveau.localeCompare(b.niveau) || ORDRE_G[a.genre] - ORDRE_G[b.genre];
+
+// Filtres partagés (gardés sur l'appareil)
+let filtre = { genre: "", niveau: "" }, ranger = "section";
+try { Object.assign(filtre, JSON.parse(localStorage.getItem("prep-filtres") || "{}")); ranger = localStorage.getItem("prep-ranger") || "section"; } catch {}
+const garderFiltres = () => { try { localStorage.setItem("prep-filtres", JSON.stringify(filtre)); localStorage.setItem("prep-ranger", ranger); } catch {} };
+const passeFiltre = (e) => { if (!e) return !filtre.genre && !filtre.niveau; const s = sectionDe(e); return (!filtre.genre || s.genre === filtre.genre) && (!filtre.niveau || s.niveau === filtre.niveau); };
+const matchPasse = (m) => passeFiltre(equipes[m.A]) || passeFiltre(equipes[m.B]);
+
+function rendreFiltres() {
+  const secs = Object.values(equipes).map(sectionDe);
+  const niv = [...new Map(secs.map((s) => [s.niveau, s])).values()].sort(triSection);
+  const compte = (f) => secs.filter(f).length;
+  const puce = (k, v, txt, n) => `<button class="puce" type="button" data-filtre="${k}" data-val="${esc(v)}" aria-pressed="${filtre[k] === v}">${esc(txt)}${n != null ? `<span class="nb">${n}</span>` : ""}</button>`;
+  const html = `<div class="ligne"><span class="lib">Genre</span>${puce("genre", "", "Tous")}${Object.entries(GENRES).filter(([g]) => compte((s) => s.genre === g)).map(([g, t]) => puce("genre", g, t, compte((s) => s.genre === g))).join("")}</div>
+    <div class="ligne"><span class="lib">Niveau</span>${puce("niveau", "", "Tous")}${niv.map((s) => puce("niveau", s.niveau, s.niveau, compte((x) => x.niveau === s.niveau))).join("")}</div>`;
+  $$("[data-filtres]").forEach((el) => { el.innerHTML = html; });
+  $$("[data-ranger]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.ranger === ranger)));
+}
+document.addEventListener("click", (ev) => {
+  const f = ev.target.closest("[data-filtre]");
+  if (f) { filtre[f.dataset.filtre] = filtre[f.dataset.filtre] === f.dataset.val ? "" : f.dataset.val; garderFiltres(); rendreFiltres(); rendreEquipes(); rendreMatchs(); return; }
+  const r = ev.target.closest("[data-ranger]");
+  if (r) { ranger = r.dataset.ranger; garderFiltres(); rendreFiltres(); rendreEquipes(); }
+});
+
 // ================= Liste des équipes =================
 const sansAcc = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const nomClub = (e) => e?.nomAffiche || e?.club || "?";
 function rendreEquipes() {
   const q = sansAcc($("#chEquipes").value).trim();
+  const parClub = ([, a], [, b]) => nomClub(a).localeCompare(nomClub(b)) || (a.equipe || "").localeCompare(b.equipe || "");
   const l = Object.entries(equipes)
-    .filter(([, e]) => !q || sansAcc([e.nomAffiche, e.club, e.court, e.equipe, e.categorie, e.niveau, e.championnat, e.genre].join(" ")).includes(q))
-    .sort(([, a], [, b]) => nomClub(a).localeCompare(nomClub(b)) || (a.equipe || "").localeCompare(b.equipe || ""));
+    .filter(([, e]) => passeFiltre(e) && (!q || sansAcc([e.nomAffiche, e.club, e.court, e.equipe, e.categorie, e.niveau, e.championnat, e.genre].join(" ")).includes(q)))
+    .sort(ranger === "club" ? parClub : (x, y) => triSection(sectionDe(x[1]), sectionDe(y[1])) || parClub(x, y));
   let club = null;
   $("#equipes").innerHTML = l.length ? l.map(([eid, e]) => {
-    const titre = nomClub(e) !== club ? `<div class="groupe">${esc(club = nomClub(e))}</div>` : "";
+    const g = ranger === "club" ? nomClub(e) : sectionDe(e).nom;
+    const titre = g !== club ? `<div class="groupe">${esc(club = g)}</div>` : "";
     const nb = Object.values(matchs).filter((m) => m.A === eid || m.B === eid).length;
     return `${titre}<div class="item">${pastille(e)}
-    <div class="infos"><b>${esc(e.equipe || nomClub(e))}</b>
+    <div class="infos"><b>${esc(ranger === "club" ? (e.equipe || nomClub(e)) : `${nomClub(e)} · ${e.equipe || e.court || ""}`)}${ranger === "club" ? `<span class="section-tag">${esc(sectionDe(e).nom)}</span>` : ""}</b>
       <small>${esc([e.categorie, e.genre, e.niveau, e.championnat].filter(Boolean).join(" · ")) || "—"} · ${(e.joueurs || []).length} joueurs${nb ? ` · ${nb} match${nb > 1 ? "s" : ""}` : ""}${e.direct === "non" ? ' · <span class="alerte">refuse le direct</span>' : ""}${e.replay ? " · " + esc(NOMS_REPLAY[e.replay] || "") : ""}</small></div>
     <button class="btn" type="button" data-match-avec="${esc(eid)}">+ Match</button>
     <button class="btn" type="button" data-editer="${esc(eid)}">Modifier</button></div>`;
   }).join("")
-    : `<div class="vide">${q ? "Aucune équipe ne correspond." : "Aucune équipe pour l'instant : va dans « Composer une équipe »."}</div>`;
+    : `<div class="vide">${q || filtre.genre || filtre.niveau ? "Aucune équipe ne correspond (recherche ou filtres)." : "Aucune équipe pour l'instant : va dans « Composer une équipe »."}</div>`;
 }
 $("#chEquipes").addEventListener("input", rendreEquipes);
 $("#equipes").addEventListener("click", (ev) => {
@@ -516,18 +593,32 @@ function rendreMatchs() {
   const q = sansAcc($("#chMatchs").value).trim();
   const auj = aujourdhui();
   const cle = (m) => (m.date || "9999") + " " + (m.heure || "");
-  const tous = Object.entries(matchs).filter(([, m]) => !q || sansAcc([nomClub(equipes[m.A]), equipes[m.A]?.equipe, equipes[m.A]?.court, nomClub(equipes[m.B]), equipes[m.B]?.equipe, equipes[m.B]?.court, m.competition, m.salle, dateLongue(m.date)].join(" ")).includes(q));
+  const tous = Object.entries(matchs).filter(([, m]) => matchPasse(m)).filter(([, m]) => !q || sansAcc([nomClub(equipes[m.A]), equipes[m.A]?.equipe, equipes[m.A]?.court, nomClub(equipes[m.B]), equipes[m.B]?.equipe, equipes[m.B]?.court, m.competition, m.salle, dateLongue(m.date)].join(" ")).includes(q));
   const direct = tous.filter(([mid]) => live.matchId === mid);
-  const joue = ([mid, m]) => live.matchId !== mid && (m.resultat || (m.date && m.date < auj));
-  const venir = tous.filter((x) => live.matchId !== x[0] && !joue(x)).sort(([, a], [, b]) => cle(a).localeCompare(cle(b)));
+  const clos = ([mid, m]) => live.matchId !== mid && !!m.clos;
+  const joue = ([mid, m]) => live.matchId !== mid && !m.clos && (m.resultat || (m.date && m.date < auj));
+  const venir = tous.filter((x) => live.matchId !== x[0] && !x[1].clos && !joue(x)).sort(([, a], [, b]) => cle(a).localeCompare(cle(b)));
   const joues = tous.filter(joue).sort(([, a], [, b]) => cle(b).localeCompare(cle(a)));
+  const termines = tous.filter(clos).sort(([, a], [, b]) => cle(b).localeCompare(cle(a)));
   const groupe = (titre, liste) => liste.length ? `<div class="groupe">${titre} · ${liste.length}</div>` + liste.map(carteMatch).join("") : "";
   // Direct sur un match qui n'est plus dans la liste (supprimé) : bouton en haut
   $("#retirerDirect").hidden = !(live.matchId && !matchs[live.matchId]);
   $("#matchs").innerHTML = tous.length ? groupe("En direct", direct) + groupe("À venir", venir) + groupe("Joués", joues)
-    : `<div class="vide">${q ? "Aucun match ne correspond." : "Aucun match. Crée-le une fois les deux équipes enregistrées."}</div>`;
+      + (termines.length ? `<div class="groupe">Terminés · ${termines.length}</div>` + termines.map(ligneTermine).join("") : "")
+    : `<div class="vide">${q || filtre.genre || filtre.niveau ? "Aucun match ne correspond (recherche ou filtres)." : "Aucun match. Crée-le une fois les deux équipes enregistrées."}</div>`;
   lierBoutonsMatchs();
 }
+// Match terminé : une ligne, juste « Modifier » pour retrouver la carte complète
+function ligneTermine([mid, m]) {
+  const eA = equipes[m.A], eB = equipes[m.B];
+  const score = m.resultat ? `<b>${m.resultat.A} – ${m.resultat.B}</b>` : `<span class="cond">vs</span>`;
+  const sec = eA ? sectionDe(eA).nom : eB ? sectionDe(eB).nom : "";
+  return `<div class="item clos">${pastille(eA)}${score}${pastille(eB)}
+    <div class="infos"><small>${esc([dateCourte(m.date), m.competition].filter(Boolean).join(" · ")) || "—"}${sec ? `<span class="section-tag">${esc(sec)}</span>` : ""}</small></div>
+    <button class="btn petit" type="button" data-rouvrir="${esc(mid)}">Modifier</button></div>`;
+}
+const dateCourte = (d) => { if (!d) return ""; const [y, mo, j] = d.split("-"); return `${j}/${mo}/${y.slice(2)}`; };
+
 function carteMatch([mid, m]) {
     const eA = equipes[m.A], eB = equipes[m.B];
     const enDirect = live.matchId === mid;
@@ -545,7 +636,7 @@ function carteMatch([mid, m]) {
       <div class="rangee" style="gap:14px">
         ${pastille(eA)}<span class="cond" style="font-size:20px;font-weight:700">vs</span>${pastille(eB)}
         <div class="infos"><b>${esc(eA?.nomAffiche || "?")} – ${esc(eB?.nomAffiche || "?")}${res}</b>
-          <small>${esc([m.competition, dateLongue(m.date), m.heure, m.salle].filter(Boolean).join(" · ")) || "—"} · ${esc(formatDe(m).nom)}</small>
+          <small>${esc([m.competition, dateLongue(m.date), m.heure, m.salle].filter(Boolean).join(" · ")) || "—"} · ${esc(formatDe(m).nom)}${eA || eB ? `<span class="section-tag">${esc(sectionDe(eA || eB).nom)}</span>` : ""}</small>
           ${refus.length ? `<small class="alerte">⚠ Refus du direct : ${esc(refus.join(", "))}</small>` : ""}</div>
         ${enDirect ? `<span class="badge-direct">EN DIRECT</span>` : ""}
       </div>
@@ -558,11 +649,14 @@ function carteMatch([mid, m]) {
           : `<button class="btn plein" type="button" data-direct="${esc(mid)}">Mettre en direct</button>`}
         <a class="btn" href="${esc(lien("visuels.html", { m: mid }))}">Visuels Instagram</a>
         <span style="flex:1 1 auto"></span>
+        ${enDirect ? "" : `<button class="btn" type="button" data-clore="${esc(mid)}">Match terminé</button>`}
         <button class="btn petit danger" type="button" data-suppr="${esc(mid)}">Supprimer</button>
       </div></div>`;
 }
 function lierBoutonsMatchs() {
   $$("[data-retirer-direct]").forEach(lierRetirer);
+  $$("[data-clore]").forEach((b) => b.addEventListener("click", () => envoyer({ [`prive/matchs/${b.dataset.clore}/clos`]: true }, "Rangé dans « Terminés »").catch(() => {})));
+  $$("[data-rouvrir]").forEach((b) => b.addEventListener("click", () => envoyer({ [`prive/matchs/${b.dataset.rouvrir}/clos`]: null }, "Match rouvert").catch(() => {})));
   $$("[data-direct]").forEach((b) => {
     const mid = b.dataset.direct;
     const enCours = live.matchId && live.matchId !== mid && (live.points || "").length > 0 && !live.termine;
