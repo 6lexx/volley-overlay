@@ -6,8 +6,8 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0E0C0A">
 <title>Contrôle · Commentaire volley</title>
-<link rel="stylesheet" href="shared/fonts.css">
-<link rel="stylesheet" href="shared/style.css">
+<link rel="stylesheet" href="shared/fonts.css?v=2611301301">
+<link rel="stylesheet" href="shared/style.css?v=2611301301">
 <style>
   body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; }
   .haut { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--ligne); background: var(--panneau); flex-wrap: wrap; }
@@ -131,6 +131,20 @@
     #annuler { min-height: 64px; }
   }
 </style>
+<script type="importmap" data-version="2611301301">
+{
+  "imports": {
+    "./shared/chat.js": "./shared/chat.js?v=2611301301",
+    "./shared/donnees.js": "./shared/donnees.js?v=2611301301",
+    "./shared/firebase.js": "./shared/firebase.js?v=2611301301",
+    "./shared/import.js": "./shared/import.js?v=2611301301",
+    "./shared/moteur.js": "./shared/moteur.js?v=2611301301",
+    "./shared/outils.js": "./shared/outils.js?v=2611301301",
+    "./shared/prono.js": "./shared/prono.js?v=2611301301",
+    "./shared/twitch.js": "./shared/twitch.js?v=2611301301"
+  }
+}
+</script>
 </head>
 <body>
 <div id="demo" class="demo" hidden>Mode démo : ouvre overlay.html?demo=1&amp;apercu=1 dans un autre onglet pour voir le résultat.</div>
@@ -208,7 +222,7 @@
   </div>
 </div>
 
-<script src="config.js"></script>
+<script src="config.js?v=2611301301"></script>
 <script type="module">
 import { CFG, $, $$, param, esc, lien, toast, doubleAppui, rechargerFrais, garderEcranAllume } from "./shared/outils.js";
 import { connecter, DEMO } from "./shared/firebase.js";

@@ -131,9 +131,11 @@ Dans Streamlabs : une source navigateur `overlay.html`, **plein écran en 1920 �
   triée par poste, caméra assombrie), Club à l'honneur (club suivi, en bas à gauche), Récap des
   sets (reste affiché), Victoire, Général, Tout retirer. Affiche, effectif, club à l'honneur,
   récap et général se retirent tout seuls au point suivant.
-- **Général** (sans score) : à la place de la plaque, un petit bandeau avec la compétition et
-  le duel « Équipe A VS Équipe B » dans leurs couleurs. Avant le premier point, « Match à 14h00 »
-  s'affiche à côté de la compétition. Pour l'échauffement, les pauses, les interviews.
+- **Général** (sans score de points) : à la place de la plaque, un petit bandeau avec la
+  compétition et le duel « Équipe A VS Équipe B » dans leurs couleurs. Dès qu'un set est fini,
+  le VS est remplacé par les sets gagnés (« 1 – 0 »). L'onglet indique où en est le match :
+  « Match à 14h00 », « Set 2 en cours », « Après le set 1 », « Terminé ». Pour l'échauffement,
+  les pauses, les interviews.
 - **Heure** : en bas à gauche, en permanence, sauf quand un panneau la recouvre (club à
   l'honneur, commentateur, récap, victoire) ou pendant l'affiche et l'effectif.
 - **Temps mort** (un bouton par équipe) : bandeau sous le score avec un compte à rebours de 30 s,
@@ -179,3 +181,15 @@ Dans Streamlabs : une source navigateur `overlay.html`, **plein écran en 1920 �
 (`recapSetSec`, `coteSec`, `tempsMortSec`, `serieMin`, `serieSec`) et la chaîne Twitch.
 
 Les polices (Barlow, licence OFL) sont dans `assets/fonts/` : rien à charger depuis Google en 4G.
+
+## Mises à jour et cache
+
+GitHub Pages fait garder les fichiers environ 10 minutes par les navigateurs : une page pouvait
+charger un nouveau `overlay.html` avec un ancien `shared/moteur.js` (erreur « does not provide an
+export named… »). Chaque page porte maintenant un **numéro de version** (import map en bas du
+`<head>`, `?v=…` sur `config.js` et les CSS) : quand il change, tout est rechargé ensemble.
+
+Après une modification, avant d'envoyer sur GitHub : `python3 commentaire/versionner.py`
+(il met le même numéro, date et heure, dans toutes les pages). Si tu modifies un fichier
+directement sur GitHub sans le lancer, rien ne casse : c'est juste l'ancien comportement (attendre
+~10 min ou « Recharger l'overlay » dans le contrôle).

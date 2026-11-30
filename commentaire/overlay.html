@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Overlay · Commentaire volley</title>
-<link rel="stylesheet" href="shared/fonts.css">
+<link rel="stylesheet" href="shared/fonts.css?v=2611301301">
 <style>
   :root {
     --nuit: rgba(22,19,15,.94);
@@ -135,6 +135,7 @@
   #general .duel { display: flex; height: 62px; }
   #general .eq { display: flex; align-items: center; padding: 0 40px 0 22px; font-family: var(--cond); font-weight: 800; font-size: 40px; letter-spacing: 1px; line-height: 1; text-transform: uppercase; white-space: nowrap; --biais: 18px; }
   #general .eq.b { margin-left: -14px; padding: 0 40px 0 34px; }
+  #general .vs.sets { color: var(--texte); font-size: 40px; letter-spacing: 2px; padding: 0 34px; font-variant-numeric: tabular-nums; }
   #general .vs { margin-left: -14px; display: flex; align-items: center; padding: 0 30px; background: var(--encre); color: var(--braise); font-family: var(--cond); font-weight: 800; font-size: 28px; letter-spacing: 1px; --biais: 18px; }
 
   /* ---------- Heure (bas gauche, quand rien d'autre n'y est affiché) ---------- */
@@ -195,6 +196,20 @@
   #affiche .infos div { background: rgba(22,19,15,.95); display: flex; align-items: center; gap: 28px; padding: 14px 40px; font-family: var(--cond); font-weight: 600; font-size: 34px; letter-spacing: 1px; }
   #affiche .infos i { width: 9px; height: 9px; background: var(--braise); transform: rotate(45deg); }
 </style>
+<script type="importmap" data-version="2611301301">
+{
+  "imports": {
+    "./shared/chat.js": "./shared/chat.js?v=2611301301",
+    "./shared/donnees.js": "./shared/donnees.js?v=2611301301",
+    "./shared/firebase.js": "./shared/firebase.js?v=2611301301",
+    "./shared/import.js": "./shared/import.js?v=2611301301",
+    "./shared/moteur.js": "./shared/moteur.js?v=2611301301",
+    "./shared/outils.js": "./shared/outils.js?v=2611301301",
+    "./shared/prono.js": "./shared/prono.js?v=2611301301",
+    "./shared/twitch.js": "./shared/twitch.js?v=2611301301"
+  }
+}
+</script>
 </head>
 <body>
 <div class="scene" id="scene">
@@ -224,7 +239,7 @@
   <div id="diffusion" class="bloc cache" aria-hidden="true"></div>
 </div>
 
-<script src="config.js"></script>
+<script src="config.js?v=2611301301"></script>
 <script type="module">
 import { CFG, $, $$, param, esc, monterScene, surSignalRecharge } from "./shared/outils.js";
 import { connecter } from "./shared/firebase.js";
@@ -355,12 +370,17 @@ function rendre() {
   }
   $("#ace").hidden = !(visible && aceActif && !plein);
 
-  // --- Général : sans score, juste le duel (haut gauche) ---
+  // --- Général : sans score de points, juste le duel (haut gauche) ---
+  // Avant le match : « Match à 14h00 » · après un set : sets gagnés à la place du VS
   if (hType === "general") {
-    const commence = etat.fini || etat.sets.length > 0 || etat.courant.A > 0 || etat.courant.B > 0;
-    const quand = commence ? "" : heureCourte(m.heure);
-    const cle = JSON.stringify([m.A.nom, m.A.couleur, m.B.nom, m.B.couleur, m.competition, quand]);
-    if (cle !== cleGeneral) { cleGeneral = cle; $("#general").innerHTML = htmlGeneral(m, quand); }
+    const nSets = etat.sets.length;
+    const enSet = !etat.fini && !!etat.courant && (etat.courant.A > 0 || etat.courant.B > 0);
+    const quand = etat.fini ? "Terminé"
+      : nSets === 0 ? (enSet ? "Set 1 en cours" : (m.heure ? `Match à ${heureCourte(m.heure)}` : ""))
+      : enSet ? `Set ${nSets + 1} en cours` : `Après le set ${nSets}`;
+    const sets = nSets > 0 ? [etat.gagnes.A, etat.gagnes.B] : null;
+    const cle = JSON.stringify([m.A.nom, m.A.couleur, m.B.nom, m.B.couleur, m.competition, quand, sets]);
+    if (cle !== cleGeneral) { cleGeneral = cle; $("#general").innerHTML = htmlGeneral(m, quand, sets); }
   }
   montrer($("#general"), visible && hType === "general");
 
@@ -508,10 +528,11 @@ function htmlHonneur(eq) {
     </div>`;
 }
 
-function htmlGeneral(m, quand) {
+function htmlGeneral(m, quand, sets) {
   const eq = (c, cls) => `<div class="eq ${cls}" style="background:${esc(m[c].couleur)};color:${esc(m[c].texte)}">${esc(m[c].nom)}</div>`;
-  const onglets = (m.competition || quand) ? `<div class="onglets">${m.competition ? `<div class="ong compet bz-d">${esc(m.competition)}</div>` : ""}${quand ? `<div class="ong quand bz">Match à ${esc(quand)}</div>` : ""}</div>` : "";
-  return `${onglets}<div class="duel">${eq("A", "bz-d")}<div class="vs bz">VS</div>${eq("B", "b bz")}</div>`;
+  const onglets = (m.competition || quand) ? `<div class="onglets">${m.competition ? `<div class="ong compet bz-d">${esc(m.competition)}</div>` : ""}${quand ? `<div class="ong quand bz">${esc(quand)}</div>` : ""}</div>` : "";
+  const milieu = sets ? `<div class="vs sets bz">${sets[0]} – ${sets[1]}</div>` : `<div class="vs bz">VS</div>`;
+  return `${onglets}<div class="duel">${eq("A", "bz-d")}${milieu}${eq("B", "b bz")}</div>`;
 }
 
 function htmlRecap(m, etat, h) {
