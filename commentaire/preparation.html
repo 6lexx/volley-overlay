@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Préparation · Commentaire volley</title>
-<link rel="stylesheet" href="shared/fonts.css?v=2611301326">
-<link rel="stylesheet" href="shared/style.css?v=2611301326">
+<link rel="stylesheet" href="shared/fonts.css?v=2612042304">
+<link rel="stylesheet" href="shared/style.css?v=2612042304">
 <style>
   .liste { display: flex; flex-direction: column; gap: 8px; }
   .item { display: flex; align-items: center; gap: 14px; padding: 12px 14px; border-radius: 10px; background: var(--panneau-2); border: 1px solid var(--ligne); flex-wrap: wrap; }
@@ -74,17 +74,17 @@
 
   details.detail > summary { cursor: pointer; font-weight: 700; padding: 6px 0; min-height: 44px; display: flex; align-items: center; }
 </style>
-<script type="importmap" data-version="2611301326">
+<script type="importmap" data-version="2612042304">
 {
   "imports": {
-    "./shared/chat.js": "./shared/chat.js?v=2611301326",
-    "./shared/donnees.js": "./shared/donnees.js?v=2611301326",
-    "./shared/firebase.js": "./shared/firebase.js?v=2611301326",
-    "./shared/import.js": "./shared/import.js?v=2611301326",
-    "./shared/moteur.js": "./shared/moteur.js?v=2611301326",
-    "./shared/outils.js": "./shared/outils.js?v=2611301326",
-    "./shared/prono.js": "./shared/prono.js?v=2611301326",
-    "./shared/twitch.js": "./shared/twitch.js?v=2611301326"
+    "./shared/chat.js": "./shared/chat.js?v=2612042304",
+    "./shared/donnees.js": "./shared/donnees.js?v=2612042304",
+    "./shared/firebase.js": "./shared/firebase.js?v=2612042304",
+    "./shared/import.js": "./shared/import.js?v=2612042304",
+    "./shared/moteur.js": "./shared/moteur.js?v=2612042304",
+    "./shared/outils.js": "./shared/outils.js?v=2612042304",
+    "./shared/prono.js": "./shared/prono.js?v=2612042304",
+    "./shared/twitch.js": "./shared/twitch.js?v=2612042304"
   }
 }
 </script>
@@ -232,7 +232,7 @@
   </div>
 </main>
 
-<script src="config.js?v=2611301326"></script>
+<script src="config.js?v=2612042304"></script>
 <script type="module">
 import { CFG, $, $$, param, esc, id, lien, toast, doubleAppui } from "./shared/outils.js";
 import { connecter, DEMO } from "./shared/firebase.js";
@@ -736,7 +736,8 @@ function mettreEnDirect(mid) {
   envoyer({ live: {
     matchId: mid, match: vueMatch(m, equipes[m.A], equipes[m.B]),
     points: "", corrections: null, habillage: null, masque: false, termine: false, debut: api.ts(),
-    tempsMort: null, tempsMorts: null, serieCoupee: null
+    tempsMort: null, tempsMorts: null, serieCoupee: null,
+    invite: live.invite || null      // le co-commentateur reste d'un match à l'autre (pas affiché)
   } }, "Match en direct : ouvre le contrôle").catch(() => {});
 }
 
