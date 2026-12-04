@@ -50,6 +50,20 @@ window.COMMENTAIRE_CONFIG = {
     rotationSec: 8
   },
 
+  // Bandeau invité : co-commentateur ou interview. Nom, précision et réseaux se remplissent
+  // dans le contrôle (onglet « Invité »), pas ici. roles = texte de l'onglet orange.
+  invite: {
+    roles: { cocom: "Au micro", interview: "Interview", invite: "Invité" },
+    rotationSec: 8
+  },
+
+  // Panneau « Club à l'honneur » : titre pour le club suivi, et pour l'autre club
+  // (bouton « Réseaux 2e club » du contrôle)
+  honneur: {
+    titre:      "Club à l'honneur",
+    titreAutre: "Suivez aussi"
+  },
+
   // Panneau discret en haut à droite pendant le match : sort d'un trait,
   // fait défiler les réseaux un par un, rentre, puis pause
   diffusion: {
