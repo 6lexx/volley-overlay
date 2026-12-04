@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Overlay · Commentaire volley</title>
-<link rel="stylesheet" href="shared/fonts.css?v=2611301326">
+<link rel="stylesheet" href="shared/fonts.css?v=2612042304">
 <style>
   :root {
     --nuit: rgba(22,19,15,.94);
@@ -158,21 +158,28 @@
   #diffusion .d svg { width: 26px; height: 26px; color: var(--braise); flex: 0 0 auto; }
   #diffusion .d small { font-size: 25px; font-weight: 600; color: var(--doux); letter-spacing: .5px; }
 
-  /* ---------- Commentateur (bas gauche, monte au-dessus du récap / de la victoire) ---------- */
-  #commentateur { position: absolute; left: 48px; bottom: 64px; display: flex; flex-direction: column; filter: drop-shadow(0 8px 22px rgba(0,0,0,.45)); transition: opacity .25s ease-out, transform .25s ease-out, bottom .3s ease-out; }
-  #commentateur .tete { align-self: flex-start; font-family: var(--cond); font-weight: 800; font-size: 24px; letter-spacing: 3px; padding: 5px 34px 5px 20px; --biais: 14px; text-transform: uppercase; }
-  #commentateur .corps { display: flex; height: 118px; }
-  #commentateur .qui { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 60px 0 26px; background: var(--encre); --biais: 24px; }
-  #commentateur .prenom { font-family: var(--cond); font-weight: 800; font-size: 60px; line-height: 1; letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; }
-  #commentateur .insta { display: flex; align-items: center; gap: 10px; font-family: var(--cond); font-weight: 700; font-size: 28px; letter-spacing: .5px; color: var(--doux); white-space: nowrap; }
-  #commentateur .insta svg { width: 26px; height: 26px; color: var(--braise); flex: 0 0 auto; }
-  #commentateur .rs { position: relative; margin-left: -20px; width: 480px; background: var(--nuit); --biais: 24px; }
-  #commentateur .r { position: absolute; inset: 0; display: flex; align-items: center; gap: 18px; padding: 0 54px 0 46px; opacity: 0; transition: opacity .6s ease; }
-  #commentateur .r.on { opacity: 1; }
-  #commentateur .r svg { width: 46px; height: 46px; color: var(--braise); flex: 0 0 auto; }
-  #commentateur .r .t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-  #commentateur .r .h { font-family: var(--cond); font-weight: 800; font-size: 40px; line-height: 1.05; white-space: nowrap; }
-  #commentateur .r .l { font-family: var(--cond); font-weight: 600; font-size: 21px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--doux); white-space: nowrap; }
+  /* ---------- Commentateur et invité (bas gauche, montent au-dessus du récap / de la victoire)
+     L'invité passe en bas à droite quand ton bandeau est affiché (duo de commentateurs). ---------- */
+  .com { position: absolute; left: 48px; bottom: 64px; display: flex; flex-direction: column; filter: drop-shadow(0 8px 22px rgba(0,0,0,.45)); transition: opacity .25s ease-out, transform .25s ease-out, bottom .3s ease-out; }
+  .com .tete { align-self: flex-start; font-family: var(--cond); font-weight: 800; font-size: 24px; letter-spacing: 3px; padding: 5px 34px 5px 20px; --biais: 14px; text-transform: uppercase; }
+  .com .corps { display: flex; height: 118px; }
+  .com .qui { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 60px 0 26px; background: var(--encre); --biais: 24px; }
+  .com .prenom { font-family: var(--cond); font-weight: 800; font-size: 60px; line-height: 1; letter-spacing: 1.5px; text-transform: uppercase; white-space: nowrap; }
+  .com .insta { display: flex; align-items: center; gap: 10px; font-family: var(--cond); font-weight: 700; font-size: 28px; letter-spacing: .5px; color: var(--doux); white-space: nowrap; }
+  .com .insta svg { width: 26px; height: 26px; color: var(--braise); flex: 0 0 auto; }
+  .com .rs { position: relative; margin-left: -20px; width: 480px; background: var(--nuit); --biais: 24px; }
+  .com .r { position: absolute; inset: 0; display: flex; align-items: center; gap: 18px; padding: 0 54px 0 46px; opacity: 0; transition: opacity .6s ease; }
+  .com .r.on { opacity: 1; }
+  .com .r svg { width: 46px; height: 46px; color: var(--braise); flex: 0 0 auto; }
+  .com .r .t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .com .r .h { font-family: var(--cond); font-weight: 800; font-size: 40px; line-height: 1.05; white-space: nowrap; }
+  .com .r .l { font-family: var(--cond); font-weight: 600; font-size: 21px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--doux); white-space: nowrap; }
+  .com .prenom { max-width: 640px; overflow: hidden; }
+  .com .qui.eq .insta { color: inherit; opacity: .9; }
+  .com .qui.eq .insta svg { color: inherit; }
+  .com .insta.sans svg { display: none; }
+  .a-droite { left: auto !important; right: 48px; }
+  .a-droite.cache { transform: translateX(36px); }
 
   /* ---------- Affiche (plein écran, caméra assombrie) ---------- */
   #affiche { position: absolute; inset: 0; }
@@ -196,17 +203,17 @@
   #affiche .infos div { background: rgba(22,19,15,.95); display: flex; align-items: center; gap: 28px; padding: 14px 40px; font-family: var(--cond); font-weight: 600; font-size: 34px; letter-spacing: 1px; }
   #affiche .infos i { width: 9px; height: 9px; background: var(--braise); transform: rotate(45deg); }
 </style>
-<script type="importmap" data-version="2611301326">
+<script type="importmap" data-version="2612042304">
 {
   "imports": {
-    "./shared/chat.js": "./shared/chat.js?v=2611301326",
-    "./shared/donnees.js": "./shared/donnees.js?v=2611301326",
-    "./shared/firebase.js": "./shared/firebase.js?v=2611301326",
-    "./shared/import.js": "./shared/import.js?v=2611301326",
-    "./shared/moteur.js": "./shared/moteur.js?v=2611301326",
-    "./shared/outils.js": "./shared/outils.js?v=2611301326",
-    "./shared/prono.js": "./shared/prono.js?v=2611301326",
-    "./shared/twitch.js": "./shared/twitch.js?v=2611301326"
+    "./shared/chat.js": "./shared/chat.js?v=2612042304",
+    "./shared/donnees.js": "./shared/donnees.js?v=2612042304",
+    "./shared/firebase.js": "./shared/firebase.js?v=2612042304",
+    "./shared/import.js": "./shared/import.js?v=2612042304",
+    "./shared/moteur.js": "./shared/moteur.js?v=2612042304",
+    "./shared/outils.js": "./shared/outils.js?v=2612042304",
+    "./shared/prono.js": "./shared/prono.js?v=2612042304",
+    "./shared/twitch.js": "./shared/twitch.js?v=2612042304"
   }
 }
 </script>
@@ -235,11 +242,12 @@
   <div id="effectif" class="bloc cache" aria-hidden="true"></div>
   <div id="recap" class="bloc bas cache"></div>
   <div id="victoire" class="bloc bas cache"></div>
-  <div id="commentateur" class="bloc gauche cache"></div>
+  <div id="commentateur" class="bloc gauche com cache"></div>
+  <div id="invite" class="bloc gauche com cache"></div>
   <div id="diffusion" class="bloc cache" aria-hidden="true"></div>
 </div>
 
-<script src="config.js?v=2611301326"></script>
+<script src="config.js?v=2612042304"></script>
 <script type="module">
 import { CFG, $, $$, param, esc, monterScene, surSignalRecharge } from "./shared/outils.js";
 import { connecter } from "./shared/firebase.js";
@@ -255,7 +263,7 @@ api.ecouter("live", (v) => { live = v || {}; surSignalRecharge(live.recharger); 
 
 const montrer = (el, oui) => el.classList.toggle("cache", !oui);
 const couleurs = (el, eq) => { el.style.background = eq.couleur; el.style.color = eq.texte; };
-let cleAffiche = "", cleRecap = "", cleVictoire = "", cleEffectif = "", cleHonneur = "", cleGeneral = "";
+let cleAffiche = "", cleRecap = "", cleVictoire = "", cleEffectif = "", cleHonneur = "", cleGeneral = "", cleInvite = "";
 
 function rendre() {
   const m = live.match;
@@ -394,9 +402,10 @@ function rendre() {
 
   // --- Club à l'honneur ---
   if (hType === "honneur") {
-    const eqH = m[h.eq || m.suivi || "A"];
-    const cle = JSON.stringify(eqH);
-    if (cle !== cleHonneur) { cleHonneur = cle; $("#honneur").innerHTML = htmlHonneur(eqH); }
+    const cH = h.eq || m.suivi || "A";
+    const titre = cH === (m.suivi || "A") ? HON.titre : HON.titreAutre;
+    const cle = JSON.stringify([m[cH], titre]);
+    if (cle !== cleHonneur) { cleHonneur = cle; $("#honneur").innerHTML = htmlHonneur(m[cH], titre); }
   }
   montrer($("#honneur"), visible && hType === "honneur");
 
@@ -432,20 +441,31 @@ function rendre() {
       if (!el.classList.contains("cache")) haut = Math.max(haut, el.offsetHeight);
     }
     $("#commentateur").style.bottom = (64 + (haut ? haut + 22 : 0)) + "px";
-    const rs = $$("#commentateur .r");
-    if (rs.length) {
-      const i = Math.floor(Date.now() / (COM.rotationSec * 1000)) % rs.length;
-      rs.forEach((r, k) => r.classList.toggle("on", k === i));
-    }
+    tourner("#commentateur .r", COM.rotationSec);
   }
   montrer($("#commentateur"), comOn);
+
+  // --- Invité (co-commentateur, interview) : rempli depuis le contrôle, retiré au point suivant.
+  // En bas à droite si ton bandeau est affiché (duo), sinon en bas à gauche (interview).
+  const inv = live.invite;
+  const invOn = visible && !!live.inviteOn && !!inv?.nom && !effVisible;
+  if (invOn) {
+    const el = $("#invite");
+    const cle = JSON.stringify([inv, m.A.couleur, m.A.texte, m.B.couleur, m.B.texte]);
+    if (cle !== cleInvite) { cleInvite = cle; el.innerHTML = htmlInvite(inv, m); ajuster("#invite .prenom", 36); }
+    el.classList.toggle("gauche", !comOn);
+    el.classList.toggle("a-droite", comOn);
+    el.style.bottom = auDessus(el, ["#recap", "#victoire", "#honneur", "#commentateur"]) + "px";
+    tourner("#invite .r", INV.rotationSec);
+  }
+  montrer($("#invite"), invOn);
 
   // --- Heure (bas gauche) : seulement si aucun panneau ne la recouvre ---
   const d = new Date(now);
   const hh = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
   if ($("#hor").textContent !== hh) $("#hor").textContent = hh;
   const rH = $("#horloge").getBoundingClientRect();
-  const couverte = ["#honneur", "#commentateur", "#recap", "#victoire"].some((sel) => {
+  const couverte = ["#honneur", "#commentateur", "#invite", "#recap", "#victoire"].some((sel) => {
     const el = $(sel);
     if (el.classList.contains("cache")) return false;
     const r = el.getBoundingClientRect();
@@ -454,6 +474,29 @@ function rendre() {
   montrer($("#horloge"), visible && hType !== "affiche" && !effVisible && !couverte);
 }
 setInterval(rendre, 200);
+
+// Hauteur (bottom, en px de la scène) pour passer au-dessus des panneaux du bas
+// qui sont affichés ET qui croisent el horizontalement
+function auDessus(el, obstacles) {
+  const r = el.getBoundingClientRect();
+  let bas = 64;
+  for (const sel of obstacles) {
+    const o = $(sel);
+    if (o === el || o.classList.contains("cache") || !o.innerHTML) continue;
+    const ro = o.getBoundingClientRect();
+    if (ro.width === 0 || ro.left > r.right + 20 || ro.right < r.left - 20) continue;
+    bas = Math.max(bas, (parseFloat(getComputedStyle(o).bottom) || 64) + o.offsetHeight + 22);
+  }
+  return bas;
+}
+
+// Fait tourner les éléments .r (un à la fois)
+function tourner(sel, sec) {
+  const rs = $$(sel);
+  if (!rs.length) return;
+  const i = Math.floor(Date.now() / (Math.max(2, sec || 8) * 1000)) % rs.length;
+  rs.forEach((r, k) => r.classList.toggle("on", k === i));
+}
 
 // Réduit la police d'un texte trop long pour sa case (noms de clubs à rallonge)
 function ajuster(sel, min, hauteurMax) {
@@ -524,12 +567,14 @@ function ajusterNoms() {
   el.style.visibility = etait;
 }
 
-function htmlHonneur(eq) {
+const HON = Object.assign({ titre: "Club à l'honneur", titreAutre: "Suivez aussi" }, CFG.honneur || {});
+
+function htmlHonneur(eq, titre) {
   const c = eq.club || {};
   const logo = `<div class="logo" style="color:${esc(eq.couleur)}">${eq.logo ? `<img src="${esc(eq.logo)}" alt="">` : esc(eq.court)}</div>`;
   const site = (c.site || "").replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/+$/, "");
   const reseaux = [c.instagram, site].filter(Boolean).join("   ·   ");
-  return `<div class="tete braise bz-d">CLUB À L'HONNEUR</div>
+  return `<div class="tete braise bz-d">${esc(String(titre || HON.titre).toUpperCase())}</div>
     <div class="corps">
       <div class="club bz-d" style="background:${esc(eq.couleur)};color:${esc(eq.texte)}">${logo}<div class="nom">${esc(eq.nom)}</div></div>
       <div class="infos bz">${eq.sousTitre ? `<div class="pres">${esc(eq.sousTitre)}</div>` : ""}${reseaux ? `<div class="reseaux">${esc(reseaux)}</div>` : ""}</div>
@@ -557,6 +602,10 @@ const ICONES = {
   twitch: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.5 2 3 5.8V20h4.8v2.5h2.7L13 20h3.8L21 15.8V2H4.5Zm14.6 12.9-2.9 2.9h-4.4l-2.5 2.5v-2.5H5.6V3.9h13.5v11Z"/><path d="M15.5 7.2h1.9v5.5h-1.9zM10.4 7.2h1.9v5.5h-1.9z"/></svg>`,
   youtube: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.8 15.1V8.9l5.8 3.1-5.8 3.1Z"/></svg>`
 };
+ICONES.tiktok = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 2h-3.4v13.2a3 3 0 1 1-3-3c.3 0 .6 0 .9.1V8.8a6.5 6.5 0 1 0 5.5 6.4V8.6a8 8 0 0 0 4.6 1.5V6.7a4.7 4.7 0 0 1-4.6-4.7Z"/></svg>`;
+ICONES.x = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.8 2.5h3.3l-7.2 8.2 8.5 10.8h-6.6l-5.2-6.6-5.9 6.6H1.4l7.7-8.8L1 2.5h6.8l4.7 6 5.3-6Zm-1.2 17.1h1.8L7.5 4.3H5.5l11.1 15.3Z"/></svg>`;
+ICONES.facebook = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21.5v-8h2.7l.4-3.2h-3.1V8.3c0-.9.3-1.6 1.6-1.6h1.7V3.9a22 22 0 0 0-2.5-.1c-2.5 0-4.2 1.5-4.2 4.3v2.3H7.3v3.2h2.8v8h3.4Z"/></svg>`;
+ICONES.lien = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3.2-3.2a4.5 4.5 0 0 0-6.4-6.4L11.6 6"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3.2 3.2a4.5 4.5 0 0 0 6.4 6.4l1.6-1.6"/></svg>`;
 ICONES.tipeee = `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.2 10.6 20C5.4 15.4 2 12.3 2 8.5 2 5.4 4.4 3 7.5 3c1.7 0 3.4.8 4.5 2.1C13.1 3.8 14.8 3 16.5 3 19.6 3 22 5.4 22 8.5c0 3.8-3.4 6.9-8.6 11.5L12 21.2Z"/></svg>`;
 
 // Mention discrète pendant le match (haut droite), un élément à la fois
@@ -601,6 +650,30 @@ function htmlCommentateur() {
     <div class="corps">
       <div class="qui bz-d"><div class="prenom">${esc(COM.prenom)}</div>${COM.instagram ? `<div class="insta">${ICONES.instagram}<span>${esc(COM.instagram)}</span></div>` : ""}</div>
       ${rs ? `<div class="rs bz">${rs}</div>` : ""}
+    </div>`;
+}
+
+// Invité : même bandeau que le tien. Sous le nom : la précision (« Capitaine de RMV »), ou à défaut
+// son premier réseau ; à droite, les autres réseaux défilent.
+const INV = Object.assign({
+  roles: { cocom: "Au micro", interview: "Interview", invite: "Invité" },
+  rotationSec: 8
+}, CFG.invite || {});
+const NOMS_RS = { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", twitch: "Twitch", x: "X", facebook: "Facebook", lien: "Site" };
+
+function htmlInvite(inv, m) {
+  const titre = INV.roles?.[inv.role] || INV.roles?.cocom || "Au micro";
+  const rs = (inv.reseaux || []).filter((r) => r && r.texte);
+  const eq = inv.couleur === "A" || inv.couleur === "B" ? m[inv.couleur] : null;
+  const style = eq ? ` style="background:${esc(eq.couleur)};color:${esc(eq.texte)}"` : "";
+  const ligne = (r) => `<div class="insta">${ICONES[r.type] || ICONES.lien}<span>${esc(r.texte)}</span></div>`;
+  const sous = inv.precision ? `<div class="insta sans"><span>${esc(inv.precision)}</span></div>` : rs.length ? ligne(rs[0]) : "";
+  const reste = (inv.precision ? rs : rs.slice(1)).map((r) =>
+    `<div class="r">${ICONES[r.type] || ICONES.lien}<div class="t"><div class="h">${esc(r.texte)}</div>${NOMS_RS[r.type] ? `<div class="l">${esc(NOMS_RS[r.type])}</div>` : ""}</div></div>`).join("");
+  return `<div class="tete braise bz-d">${esc(titre)}</div>
+    <div class="corps">
+      <div class="qui bz-d${eq ? " eq" : ""}"${style}><div class="prenom">${esc(inv.nom)}</div>${sous}</div>
+      ${reste ? `<div class="rs bz">${reste}</div>` : ""}
     </div>`;
 }
 
