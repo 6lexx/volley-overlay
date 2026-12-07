@@ -48,6 +48,15 @@
     font-weight: 700; font-size: 30px; letter-spacing: .5px; white-space: nowrap; color: var(--texte); opacity: 0; transition: opacity .6s ease; }
   #diffusion .d.on { opacity: 1; }
   #diffusion .d svg { width: 30px; height: 30px; color: var(--braise); flex: 0 0 auto; }
+  /* ---------- Prochain match (bas centre, entre deux passages des réseaux) ---------- */
+  #match { position: absolute; left: 50%; bottom: 56px; display: flex; height: 64px; filter: drop-shadow(0 6px 18px rgba(0,0,0,.45));
+    transform: translate(-50%, 30px); opacity: 0; transition: opacity .35s ease-out, transform .35s ease-out; }
+  #match.on { transform: translate(-50%, 0); opacity: 1; }
+  #match > div { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+  #match .tag { background: var(--braise); color: var(--encre); font-weight: 800; font-size: 32px; letter-spacing: 3px; text-transform: uppercase; padding: 0 38px 0 24px; }
+  #match .quoi { margin-left: -12px; background: var(--nuit); font-weight: 700; font-size: 36px; letter-spacing: .5px; padding: 0 38px 0 32px; }
+  #match .enjeu { margin-left: -12px; background: var(--nuit-2); color: var(--braise); font-weight: 800; font-size: 34px; letter-spacing: 1px; padding: 0 34px 0 30px; }
+  #match svg { width: 30px; height: 30px; color: var(--braise); }
   #diffusion .d small { font-size: 30px; font-weight: 600; color: var(--doux); letter-spacing: .5px; }
 </style>
 </head>
@@ -59,6 +68,7 @@
     <div class="heure bz" id="heureBloc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="heure"></span></div>
   </div>
   <div id="diffusion"></div>
+  <div id="match"></div>
 </div>
 
 <script>
@@ -70,6 +80,15 @@ const REGLAGES = {
   club:       "Ramonville Volley",         // laisser "" pour masquer ce bloc
   sousTitre:  "Excellence B Mixte",        // petit texte gris après le club ("" pour rien)
   afficherHeure: true,
+
+  // Bandeau « prochain match » : passe entre deux apparitions des réseaux (mettre null pour le retirer)
+  prochainMatch: {
+    titre:   "Prochain match",
+    texte:   "Jeudi 21h · RMV – Tarascon",
+    enjeu:   "1er vs 2e",          // "" pour rien
+    afficherSec: 12,               // durée à l'écran
+    decalageSec: 45                // combien de temps après la fin du panneau réseaux il apparaît
+  },
 
   reseaux: {
     premierPassageSec: 5,     // le panneau sort une première fois N s après le lancement
@@ -148,8 +167,24 @@ function phaseDiffusion(t, n) {
   return { trait: false, ouvert: false, i: n - 1 };
 }
 
+// ---------- Prochain match ----------
+const PM = REGLAGES.prochainMatch;
+if (PM && PM.texte) $("#match").innerHTML = `<div class="tag bz-d">${esc(PM.titre || "Prochain match")}</div><div class="quoi bz">${ICONES.agenda}<span>${esc(PM.texte)}</span></div>${PM.enjeu ? `<div class="enjeu bz">${esc(PM.enjeu)}</div>` : ""}`;
+else $("#match").remove();
+
+function matchVisible(t, n) {
+  if (!PM || !PM.texte || t < 0) return false;
+  const cycle = DIF_TRAIT + DIF_SORT + n * Math.max(2, DIF.rotationSec) * 1000 + DIF_RENTRE + DIF_REMONTE;
+  const periode = cycle + Math.max(0, DIF.pauseSec) * 1000;
+  const debut = cycle + Math.max(0, PM.decalageSec ?? 45) * 1000;
+  const u = t % periode;
+  return u >= debut && u < debut + Math.max(3, PM.afficherSec ?? 12) * 1000;
+}
+
 function rendre() {
   majHeure();
+  const m = $("#match");
+  if (m) m.classList.toggle("on", matchVisible(Date.now() - difT0, Math.max(1, ELS.length)));
   const ds = document.querySelectorAll("#diffusion .d");
   if (!ds.length) return;
   const ph = phaseDiffusion(Date.now() - difT0, ds.length);
